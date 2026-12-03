@@ -16,6 +16,8 @@ The code of the EVE Online add-ons in [NextParty](https://nextpartyapp.com), so 
 
 Found a problem? Write to social@nextpartyapp.com.
 
+Our code is under the [MIT license](LICENSE). It does not cover EVE Online names, images or data, which belong to CCP hf.
+
 ---
 
 # Addons do EVE do NextParty
@@ -35,6 +37,8 @@ O código dos addons de EVE Online do [NextParty](https://nextpartyapp.com), par
 - "ADR" nos comentários é uma nota interna de projeto.
 
 Achou um problema? Escreva para social@nextpartyapp.com.
+
+O nosso código está sob a [licença MIT](LICENSE). Ela não cobre nomes, imagens e dados do EVE Online, que são da CCP hf.
 
 ---
 
