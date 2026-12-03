@@ -1,5 +1,6 @@
-import { BrowserWindow, globalShortcut, ipcMain, screen, type IpcMainEvent } from "electron";
+import { BrowserWindow, ipcMain, screen, type IpcMainEvent } from "electron";
 import { IPC } from "../../shared/bridge";
+import { createOverlayShortcuts } from "../overlay-shortcuts";
 import type { EveClient, EveWindowApi } from "./client-windows";
 
 /**
@@ -41,6 +42,20 @@ export function setupEveSwitcher(deps: EveSwitcherDeps): void {
   let clients: EveClient[] = [];
   let remove: (() => void)[] = [];
 
+  const shortcuts = createOverlayShortcuts(
+    [
+      {
+        fallback: NEXT_CLIENT_ACCELERATOR,
+        run: () => {
+          const api = deps.api();
+          const next = api && nextClient(clients, api.foreground());
+          if (next) api.activate(next.hwnd);
+        },
+      },
+    ],
+    deps.log.warn,
+  );
+
   const clear = (): void => {
     for (const unregister of remove) unregister();
     remove = [];
@@ -76,12 +91,13 @@ export function setupEveSwitcher(deps: EveSwitcherDeps): void {
     timer = null;
     clear();
     clients = [];
-    globalShortcut.unregister(NEXT_CLIENT_ACCELERATOR);
+    shortcuts.clear();
     if (win && !win.isDestroyed()) win.destroy();
     win = null;
   };
 
-  const open = (): void => {
+  const open = (accelerators: unknown): void => {
+    shortcuts.set(accelerators);
     if (win) return;
     const api = deps.api();
     if (!api) {
@@ -126,17 +142,11 @@ export function setupEveSwitcher(deps: EveSwitcherDeps): void {
       },
       (error: unknown) => deps.log.warn(`Contas do EVE: a página não carregou (${String(error)}).`),
     );
-    if (!globalShortcut.register(NEXT_CLIENT_ACCELERATOR, () => {
-      const next = nextClient(clients, api.foreground());
-      if (next) api.activate(next.hwnd);
-    })) {
-      deps.log.warn(`Contas do EVE: o atalho ${NEXT_CLIENT_ACCELERATOR} já é de outro programa.`);
-    }
   };
 
   ipcMain.removeAllListeners(IPC.eveClientsOpen);
-  ipcMain.on(IPC.eveClientsOpen, (event: IpcMainEvent) => {
-    if (deps.isTrustedSender(event)) open();
+  ipcMain.on(IPC.eveClientsOpen, (event: IpcMainEvent, accelerators: unknown) => {
+    if (deps.isTrustedSender(event)) open(accelerators);
   });
   ipcMain.removeAllListeners(IPC.eveClientsClose);
   ipcMain.on(IPC.eveClientsClose, (event: IpcMainEvent) => {

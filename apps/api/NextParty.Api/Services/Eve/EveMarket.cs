@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace NextParty.Api.Services.Eve;
@@ -10,8 +11,11 @@ public sealed record EveMarketDay(DateOnly Date, double Average, long Volume);
 
 public sealed record EveMarketItem(IReadOnlyList<EveMarketHub> Hubs, IReadOnlyList<EveMarketDay> History);
 
+/// <summary>Um lugar que vende o item, com o preço mais barato dele. <c>Place</c> nulo: estrutura de jogadores sem nome público.</summary>
+public sealed record EveMarketPlace(string? Place, string System, double Security, double Price, long Volume);
+
 /// <summary>Preços de um item nos cinco centros de comércio do EVE (ADR 0080), pela ESI pública, com 5 minutos de cache.</summary>
-public sealed class EveMarket(EveApi esi, IMemoryCache cache)
+public sealed class EveMarket(EveApi esi, IHttpClientFactory httpClientFactory, IMemoryCache cache, ILogger<EveMarket> logger)
 {
     /// <summary>O PLEX tem um mercado só, do jogo inteiro.</summary>
     private const int Plex = 44992;
@@ -25,7 +29,55 @@ public sealed class EveMarket(EveApi esi, IMemoryCache cache)
         ("Hek", 10000042, 60005686),
     ];
 
-    private const int HistoryDays = 30;
+    private const int HistoryDays = 90;
+
+    private const int MaxPlaces = 100;
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    /// <summary>
+    /// Onde comprar em todo o jogo, do mais barato para o mais caro. Pelo EVE Tycoon, que junta as ordens de todas as regiões:
+    /// pela ESI seria um pedido por região. Nulo quando ele não responde.
+    /// </summary>
+    public async Task<IReadOnlyList<EveMarketPlace>?> PlacesAsync(int typeId, CancellationToken cancellationToken)
+    {
+        var key = $"eve-market-places:{typeId}";
+        if (cache.TryGetValue(key, out IReadOnlyList<EveMarketPlace>? cached))
+        {
+            return cached;
+        }
+
+        try
+        {
+            using var client = httpClientFactory.CreateClient(EveApi.HttpClientName);
+            if (await client.GetFromJsonAsync<OrdersRow>($"https://evetycoon.com/api/v1/market/orders/{typeId}", Json, cancellationToken) is not { } all)
+            {
+                return null;
+            }
+
+            return cache.Set(key, Places(all), TimeSpan.FromMinutes(5));
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning(exception, "Falha ao ler as ordens do EVE Tycoon.");
+            return null;
+        }
+    }
+
+    private static IReadOnlyList<EveMarketPlace> Places(OrdersRow all) => all.Orders
+        .Where(o => !o.IsBuyOrder && all.Systems.ContainsKey(o.SystemId))
+        .GroupBy(o => o.LocationId)
+        .Select(g => (Cheapest: g.Min(o => o.Price), Volume: g.Sum(o => o.VolumeRemain), g.First().SystemId, Place: all.StationNames.GetValueOrDefault(g.Key)))
+        .OrderBy(g => g.Cheapest)
+        .Take(MaxPlaces)
+        .Select(g => new EveMarketPlace(g.Place, all.Systems[g.SystemId].SolarSystemName, all.Systems[g.SystemId].Security, g.Cheapest, g.Volume))
+        .ToList();
+
+    private sealed record OrdersRow(List<OrderRow> Orders, Dictionary<long, SystemRow> Systems, Dictionary<long, string> StationNames);
+
+    private sealed record OrderRow(bool IsBuyOrder, double Price, long VolumeRemain, long LocationId, long SystemId);
+
+    private sealed record SystemRow(string SolarSystemName, double Security);
 
     /// <summary>Nulo quando a ESI não responde.</summary>
     public async Task<EveMarketItem?> GetAsync(int typeId, CancellationToken cancellationToken)

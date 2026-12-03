@@ -4,9 +4,9 @@ The code of the EVE Online add-ons in [NextParty](https://nextpartyapp.com), so 
 
 - [EVE: gate camps and routes](eve-gates/README.md): See which stargates have people waiting right now and check your route before you travel.
 - [EVE: intel alerts](eve-intel/README.md): Warns you when an intel channel mentions a system near you. Needs the Windows app.
-- [EVE: who's in Local](eve-local/README.md): Paste the Local list and see each pilot's corporation, alliance and PvP record.
+- [EVE: ThreatScan](eve-local/README.md): Copy the Local list and see who's dangerous, with corporation, alliance and PvP record.
 - [EVE: other accounts](eve-clients/README.md): Live thumbnails of your other EVE clients. Click to switch. Needs the Windows app.
-- [EVE: wormholes and map](eve-wormholes/README.md): Where each wormhole leads and a shared map in the voice room.
+- [EVE: wormholes and map](eve-wormholes/README.md): A map of the wormholes your voice room found, and where each code leads.
 - [EVE: market](eve-market/README.md): Compare an item's price across the five trade hubs.
 - [EVE: fits](eve-fits/README.md): Keep your own ship fits or your server's and copy them straight into the game.
 
@@ -26,9 +26,9 @@ O código dos addons de EVE Online do [NextParty](https://nextpartyapp.com), par
 
 - [EVE: gate camps e rotas](eve-gates/README.md): Veja quais stargates estão com gente esperando agora e confira a sua rota antes de viajar.
 - [EVE: alertas de intel](eve-intel/README.md): Avisa quando um canal de intel cita um sistema perto de você. Precisa do app de Windows.
-- [EVE: quem está no Local](eve-local/README.md): Cole a lista do Local e veja a corporação, a aliança e o PvP de cada piloto.
+- [EVE: ThreatScan](eve-local/README.md): Copie a lista do Local e veja quem é perigoso, com corporação, aliança e PvP.
 - [EVE: outras contas](eve-clients/README.md): Miniaturas ao vivo dos seus outros clientes do EVE. Clique para trocar. Precisa do app de Windows.
-- [EVE: wormholes e mapa](eve-wormholes/README.md): Para onde cada wormhole leva e um mapa em grupo na sala de voz.
+- [EVE: wormholes e mapa](eve-wormholes/README.md): Um mapa dos wormholes que a sua sala de voz encontrou, e para onde cada código leva.
 - [EVE: mercado](eve-market/README.md): Compare o preço de um item nos cinco centros de comércio.
 - [EVE: builds](eve-fits/README.md): Guarde as suas builds de nave ou as do seu servidor e copie direto para o jogo.
 

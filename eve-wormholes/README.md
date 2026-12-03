@@ -1,6 +1,6 @@
 # EVE: wormholes and map
 
-Where each wormhole leads and a shared map in the voice room.
+A map of the wormholes your voice room found, and where each code leads.
 
 ### What this add-on accesses
 
@@ -13,6 +13,7 @@ Where each wormhole leads and a shared map in the voice room.
   - [EveAddonPage.tsx](../apps/web/components/eve/EveAddonPage.tsx)
   - [EveWormholesView.tsx](../apps/web/components/eve/EveWormholesView.tsx)
   - [eve-map.ts](../apps/web/lib/eve-map.ts)
+  - [eve-market.ts](../apps/web/lib/eve-market.ts)
   - [eve-wormholes.ts](../apps/web/lib/eve-wormholes.ts)
   - [queries-eve-tools.ts](../apps/web/lib/queries-eve-tools.ts)
 - Server
@@ -22,7 +23,7 @@ Where each wormhole leads and a shared map in the voice room.
 
 ## EVE: wormholes e mapa
 
-Para onde cada wormhole leva e um mapa em grupo na sala de voz.
+Um mapa dos wormholes que a sua sala de voz encontrou, e para onde cada código leva.
 
 ### O que este addon acessa
 
@@ -35,6 +36,7 @@ Para onde cada wormhole leva e um mapa em grupo na sala de voz.
   - [EveAddonPage.tsx](../apps/web/components/eve/EveAddonPage.tsx)
   - [EveWormholesView.tsx](../apps/web/components/eve/EveWormholesView.tsx)
   - [eve-map.ts](../apps/web/lib/eve-map.ts)
+  - [eve-market.ts](../apps/web/lib/eve-market.ts)
   - [eve-wormholes.ts](../apps/web/lib/eve-wormholes.ts)
   - [queries-eve-tools.ts](../apps/web/lib/queries-eve-tools.ts)
 - Servidor

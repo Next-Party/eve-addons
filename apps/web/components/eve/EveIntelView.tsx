@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { EveOverlayToggle } from "@/components/eve/EveOverlayToggle";
+import { EveSystemInput } from "@/components/eve/EveSystemInput";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
 import { ApiError } from "@/lib/api";
-import { desktopEveLogs } from "@/lib/desktop-bridge";
+import { desktopEveLogFolder, desktopEveLogs } from "@/lib/desktop-bridge";
 import { desktopPermission, requestDesktopPermission } from "@/lib/desktop-notifications";
 import { useEveIntel } from "@/lib/eve-intel";
 import { formatRelativeTime } from "@/lib/format";
@@ -19,6 +19,8 @@ export function EveIntelView() {
   const { channels, maxJumps, manualSystem, found, available, system, reports, configure } = useEveIntel();
   const [inApp, setInApp] = useState<boolean | null>(null);
   useEffect(() => setInApp(desktopEveLogs() !== null), []);
+  const [folder, setFolder] = useState("");
+  useEffect(() => void desktopEveLogFolder()?.().then(setFolder), []);
   const [typed, setTyped] = useState(manualSystem);
   const nearby = useEveNearby(system ?? (manualSystem || null));
   // O canal escolhido continua na lista, mesmo sem log hoje.
@@ -41,6 +43,16 @@ export function EveIntelView() {
           <>
             <EveOverlayToggle />
             {found === false ? <Notice tone="warning">{t("eve.intelNoLogs")}</Notice> : null}
+            {folder ? (
+              <div className="flex flex-wrap items-center gap-3 text-sm text-ink-300">
+                <span className="min-w-0 flex-1 break-all">
+                  {t("eve.intelFolder")} <span className="text-ink-500">{folder}</span>
+                </span>
+                <Button size="sm" variant="secondary" onClick={() => void desktopEveLogFolder()?.(true).then(setFolder)}>
+                  {t("eve.intelFolderChange")}
+                </Button>
+              </div>
+            ) : null}
 
             <section className="flex flex-col gap-3">
               <h2 className="text-base font-semibold text-ink-100">{t("eve.intelWhere")}</h2>
@@ -54,7 +66,7 @@ export function EveIntelView() {
                     configure({ manualSystem: typed.trim() });
                   }}
                 >
-                  <Input label={t("eve.intelManual")} value={typed} onChange={(event) => setTyped(event.target.value)} placeholder="Jita" maxLength={40} />
+                  <EveSystemInput label={t("eve.intelManual")} value={typed} onChange={(event) => setTyped(event.target.value)} placeholder="Jita" />
                   <Button type="submit" variant="secondary">
                     {t("eve.intelUse")}
                   </Button>

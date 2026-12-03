@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { EveOverlayEditor } from "@/components/eve/EveOverlayEditor";
 import { ToggleRow } from "@/components/ui/ToggleRow";
 import { useAddonOverlayPreference } from "@/lib/addon-session";
 import { desktopAddonOverlay } from "@/lib/desktop-bridge";
@@ -16,6 +17,9 @@ export function EveOverlayToggle() {
   const [inApp, setInApp] = useState(false);
   useEffect(() => setInApp(desktopAddonOverlay() !== null), []);
   return inApp && enabled ? (
-    <ToggleRow label={t("addons.pinOverlay")} description={t("eve.overlayDescription")} checked={overlay} onChange={setOverlay} />
+    <div className="flex flex-col gap-2">
+      <ToggleRow label={t("addons.pinOverlay")} description={t("eve.overlayDescription")} checked={overlay} onChange={setOverlay} />
+      {overlay ? <EveOverlayEditor /> : null}
+    </div>
   ) : null;
 }

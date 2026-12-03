@@ -1,7 +1,9 @@
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using NextParty.Api.Auth;
+using NextParty.Api.Configuration;
 using NextParty.Api.Contracts;
 using NextParty.Api.Data;
 using NextParty.Api.Services;
@@ -38,9 +40,13 @@ public static partial class EveToolEndpoints
         fits.MapPost("/{communityId:guid?}", AddFitAsync).RequireRateLimiting(RateLimitPolicies.Write);
         fits.MapDelete("/{fitId:guid}", DeleteFitAsync).RequireRateLimiting(RateLimitPolicies.Write);
 
-        group.MapGet("/market/{typeId:int}", MarketAsync)
-            .AddEndpointFilter(EveRouteEndpoints.Require(GameModules.EveMarket))
-            .RequireRateLimiting(RateLimitPolicies.Search);
+        var market = group.MapGroup("/market/{typeId:int}").AddEndpointFilter(EveRouteEndpoints.Require(GameModules.EveMarket)).RequireRateLimiting(RateLimitPolicies.Search);
+        market.MapGet("/", MarketAsync);
+        market.MapGet("/places", MarketPlacesAsync);
+
+        var standings = group.MapGroup("/standings").AddEndpointFilter(EveRouteEndpoints.Require(GameModules.EveLocal));
+        standings.MapGet("/", (EveStandings eve, ICurrentUser currentUser) => TypedResults.Ok(eve.Read(currentUser.RequireUserId())));
+        standings.MapPost("/authorize", StartStandingsAsync).RequireRateLimiting(RateLimitPolicies.Write);
     }
 
     private static string Clean(string? value, int max)
@@ -256,6 +262,24 @@ public static partial class EveToolEndpoints
         await db.EveFits.Where(f => f.Id == fitId).ExecuteDeleteAsync(ct);
         return TypedResults.NoContent();
     }
+
+    /// <summary>A URL do EVE que pede a leitura dos contatos; a volta é a mesma das conexões, presa a este navegador (ADR 0041).</summary>
+    private static async Task<IResult> StartStandingsAsync(
+        EveStandings eve, IConnectionService connections, ICurrentUser currentUser, IOptions<ConnectionsOptions> options, HttpContext http, CancellationToken ct)
+    {
+        if (!connections.IsConfigured(ConnectionProvider.Eve))
+        {
+            return ApiResults.Unavailable("EVE Online não está configurado nesta instância do NextParty.");
+        }
+
+        var browser = OAuthBrowserBinding.Issue(http, options.Value, OAuthBrowserBinding.Lifetime(options.Value));
+        return TypedResults.Ok(new StartConnectionResponse(await eve.StartAsync(currentUser.RequireUserId(), browser, ct)));
+    }
+
+    private static async Task<IResult> MarketPlacesAsync(int typeId, EveMarket market, CancellationToken ct)
+        => await market.PlacesAsync(typeId, ct) is { } places
+            ? TypedResults.Ok(places)
+            : ApiResults.Unavailable("O EVE não respondeu. Tente de novo em instantes.");
 
     private static async Task<IResult> MarketAsync(int typeId, EveMarket market, CancellationToken ct)
         => await market.GetAsync(typeId, ct) is { } item

@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { open, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import type { DesktopEveChat, DesktopEveLine } from "../../shared/bridge";
@@ -14,6 +15,12 @@ const MAX_SEEN = 1_000;
 
 interface Tail {
   offset: number;
+}
+
+/** A pasta de logs em uma destas ou abaixo delas: a pessoa pode apontar para a do EVE. Nenhuma: onde o jogo a criaria. */
+export function findChatLogs(folders: readonly string[], exists: (path: string) => boolean = existsSync): string {
+  const below = folders.flatMap((folder) => [["EVE", "logs", "Chatlogs"], ["logs", "Chatlogs"], ["Chatlogs"]].map((parts) => join(folder, ...parts)));
+  return below.find(exists) ?? (folders.length === 1 ? folders[0]! : below[0]!);
 }
 
 /** O que já foi lido de um arquivo, até o fim da última linha inteira (UTF-16LE). */

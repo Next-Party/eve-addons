@@ -1,0 +1,52 @@
+/*
+  O que o EVE mostra sobre o jogo (ADR 0080) com a cara da interface dele: painel escuro translúcido, canto reto, linha fina
+  e ciano. Só troca as variáveis do tema, dentro deste contêiner. A fonte do jogo é da CCP: a Chakra Petch, que o site já
+  carrega, é a livre mais próxima.
+*/
+.root {
+  position: fixed;
+  inset: 0;
+  /* Só os painéis pegam o mouse: o resto da janela é dos outros addons. */
+  pointer-events: none;
+  font-family: var(--font-display);
+  letter-spacing: 0.01em;
+  color: var(--color-ink-200);
+
+  --font-sans: var(--font-display);
+  --color-base-950: #050708;
+  --color-base-900: #0a0d0f;
+  --color-base-850: #0f1417;
+  --color-base-800: #151b1f;
+  --color-base-700: #1e272c;
+  --color-base-600: #2b373e;
+  --color-base-500: #40505a;
+  --color-ink-100: #f2f6f7;
+  --color-ink-200: #d3dcdf;
+  --color-ink-300: #b5c1c6;
+  --color-ink-400: #98a6ac;
+  --color-ink-500: #84939a;
+  --color-ink-600: #7f8e95;
+  --color-accent-300: #a6dcea;
+  --color-accent-400: #7cc6da;
+  --color-accent-500: #58a7bf;
+  --color-accent-600: #448ba1;
+  --color-on-accent: #031419;
+  --color-brand-400: #7cc6da;
+  --color-brand-500: #2c7a92;
+  --color-brand-600: #256a7f;
+  --color-line: rgb(160 200 215 / 0.12);
+  --color-line-strong: rgb(160 200 215 / 0.24);
+}
+
+.root > * {
+  pointer-events: auto;
+}
+
+/* Fora de camada, vence os cantos arredondados do Tailwind. */
+.root * {
+  border-radius: 0;
+}
+
+.panel {
+  border-top-color: var(--color-accent-500);
+}

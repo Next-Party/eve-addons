@@ -1,3 +1,4 @@
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using NextParty.Domain.Entities;
@@ -12,6 +13,9 @@ public sealed record EveOrganizationInfo(long Id, EveOrganizationKind Kind, stri
 
 /// <summary>Uma ordem do mercado, como a ESI devolve.</summary>
 public sealed record EveMarketOrder(bool IsBuyOrder, double Price, long VolumeRemain, long LocationId);
+
+/// <summary>Um contato de um personagem: piloto, corporação, aliança ou facção.</summary>
+public sealed record EveContact(long ContactId, double Standing);
 
 public sealed record EveMarketHistoryDay(DateOnly Date, double Average, long Volume);
 
@@ -34,6 +38,9 @@ public sealed class EveApi(IHttpClientFactory httpClientFactory, ILogger<EveApi>
 
     /// <summary>Teto de ids por pedido da afiliação.</summary>
     public const int AffiliationBatch = 1000;
+
+    /// <summary>Teto de ids por pedido de nomes.</summary>
+    public const int NamesBatch = 1000;
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -86,6 +93,31 @@ public sealed class EveApi(IHttpClientFactory httpClientFactory, ILogger<EveApi>
     public async Task<IReadOnlyDictionary<long, string>?> NamesAsync(IReadOnlyCollection<long> ids, CancellationToken cancellationToken)
         => ToNames(await SendAsync<List<IdRow>>(
             new HttpRequestMessage(HttpMethod.Post, "universe/names") { Content = JsonContent.Create(ids) }, cancellationToken));
+
+    /// <summary>Os contatos do personagem, com o token dele (escopo <see cref="EveStandings.Scope"/>).</summary>
+    public async Task<IReadOnlyList<EveContact>?> ContactsAsync(long characterId, string accessToken, CancellationToken cancellationToken)
+    {
+        const int pageSize = 1000;
+        var contacts = new List<EveContact>();
+        // O jogo não passa de uns milhares de contatos.
+        for (var page = 1; page <= 5; page++)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, $"characters/{characterId}/contacts?page={page}");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+            if (await SendAsync<List<EveContact>>(request, cancellationToken) is not { } rows)
+            {
+                return page == 1 ? null : contacts;
+            }
+
+            contacts.AddRange(rows);
+            if (rows.Count < pageSize)
+            {
+                break;
+            }
+        }
+
+        return contacts;
+    }
 
     /// <summary>As ordens de um item numa região.</summary>
     public async Task<IReadOnlyList<EveMarketOrder>?> MarketOrdersAsync(long region, int typeId, CancellationToken cancellationToken)

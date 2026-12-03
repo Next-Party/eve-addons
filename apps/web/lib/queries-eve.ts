@@ -26,6 +26,8 @@ export function useMyEveCharacters(enabled = true) {
     queryKey: eveKeys.mine,
     queryFn: () => api.get<EveCharacter[]>("/api/v1/me/eve/characters"),
     enabled,
+    // O app antigo adiciona pelo navegador: o personagem aparece ao voltar.
+    refetchOnWindowFocus: "always",
   });
 }
 
@@ -182,8 +184,9 @@ export interface EveRouteHop {
 }
 
 export interface EveRouteInput {
-  from: string;
-  to: string;
+  /** Da origem ao destino, na ordem da viagem. */
+  stops: string[];
+  /** A mais segura, mesmo que mais longa; senão, a mais curta. */
   highSec: boolean;
 }
 
@@ -203,7 +206,12 @@ export function useEveRoute(route: EveRouteInput | null) {
     queryKey: ["eve", "route", route] as const,
     queryFn: () =>
       api.get<{ live: boolean; hops: EveRouteHop[] }>(
-        `/api/v1/me/eve/route?${new URLSearchParams({ from: route!.from, to: route!.to, highSec: String(route!.highSec) })}`,
+        `/api/v1/me/eve/route?${new URLSearchParams([
+          ["from", route!.stops[0]!],
+          ...route!.stops.slice(1, -1).map((stop) => ["via", stop]),
+          ["to", route!.stops.at(-1)!],
+          ["highSec", String(route!.highSec)],
+        ])}`,
       ),
     enabled: route !== null,
     retry: false,
@@ -238,6 +246,15 @@ export interface EvePilotStats {
   losses: number;
   danger: number | null;
 }
+
+/** Um contato do personagem no jogo, de -10 a 10. */
+export interface EveStanding {
+  name: string;
+  standing: number;
+}
+
+/** Os standings que a pessoa acabou de autorizar (ver `startEveStandings`). */
+export const readEveStandings = () => api.get<EveStanding[]>("/api/v1/me/eve/standings");
 
 export function useScanEveLocal() {
   return useMutation({ mutationFn: (names: string[]) => api.post<EvePilot[]>("/api/v1/me/eve/local", { names }) });

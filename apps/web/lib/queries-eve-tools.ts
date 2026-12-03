@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
+import { marketGet } from "./eve-market";
 import type { EveOrganization } from "./queries-eve";
 
 // ------------------------------------------------------------------ mapa de wormholes da sala (ADR 0080)
@@ -53,18 +54,27 @@ export function useChangeEveMap(channelId: string) {
 
 // ------------------------------------------------------------------ itens e mercado
 
-/** Os itens do mercado do jogo, nome → id: um arquivo do site, baixado só por quem abre um addon que usa. */
-export function useEveTypes() {
+/** Um arquivo de dados do jogo no site (`scripts/eve-types.mjs`), baixado só por quem abre um addon que usa. */
+function useEveFile<T>(file: string) {
   return useQuery({
-    queryKey: ["eve", "types"] as const,
+    queryKey: ["eve", file] as const,
     queryFn: async () => {
-      const response = await fetch("/eve/types.json");
-      if (!response.ok) throw new Error(`types.json: ${response.status}`);
-      return (await response.json()) as Record<string, number>;
+      const response = await fetch(`/eve/${file}.json`);
+      if (!response.ok) throw new Error(`${file}.json: ${response.status}`);
+      return (await response.json()) as Record<string, T>;
     },
     staleTime: Infinity,
   });
 }
+
+/** Os itens do mercado do jogo, nome → id. */
+export const useEveTypes = () => useEveFile<number>("types");
+
+/** As categorias do mercado: id → nome, categoria de cima (0 = nenhuma) e itens. */
+export const useEveGroups = () => useEveFile<[name: string, parent: number, items: number[]]>("groups");
+
+/** Os sistemas com stargate, nome → segurança. */
+export const useEveSystems = () => useEveFile<string>("systems");
 
 export interface EveMarketItem {
   hubs: { hub: string; sell: number | null; sellVolume: number; buy: number | null; buyVolume: number }[];
@@ -74,7 +84,25 @@ export interface EveMarketItem {
 export function useEveMarket(typeId: number | null) {
   return useQuery({
     queryKey: ["eve", "market", typeId] as const,
-    queryFn: () => api.get<EveMarketItem>(`/api/v1/me/eve/market/${typeId}`),
+    queryFn: () => marketGet<EveMarketItem>(`/api/v1/me/eve/market/${typeId}`),
+    enabled: typeId !== null,
+    staleTime: 5 * 60_000,
+  });
+}
+
+/** Um lugar que vende o item; `place` nulo é estrutura de jogadores. */
+export interface EveMarketPlace {
+  place: string | null;
+  system: string;
+  security: number;
+  price: number;
+  volume: number;
+}
+
+export function useEveMarketPlaces(typeId: number | null) {
+  return useQuery({
+    queryKey: ["eve", "market-places", typeId] as const,
+    queryFn: () => marketGet<EveMarketPlace[]>(`/api/v1/me/eve/market/${typeId}/places`),
     enabled: typeId !== null,
     staleTime: 5 * 60_000,
   });

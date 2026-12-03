@@ -1,11 +1,13 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
+import { EveLocalSettings } from "@/components/eve/EveLocalSettings";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { ApiError } from "@/lib/api";
 import { parsePilots } from "@/lib/eve-intel";
+import { rankPilots, THREAT_COLOR, useEveScanSettings } from "@/lib/eve-threat";
 import { useT } from "@/lib/i18n";
 import { evePortraitUrl, useEveLocalStats, useScanEveLocal } from "@/lib/queries-eve";
 
@@ -16,7 +18,7 @@ export function EveLocalView() {
   const scan = useScanEveLocal();
   const pilots = scan.data ?? [];
   const stats = useEveLocalStats(pilots.map((pilot) => pilot.id));
-  const sorted = [...pilots].sort((a, b) => (stats.get(b.id)?.danger ?? -1) - (stats.get(a.id)?.danger ?? -1) || a.name.localeCompare(b.name));
+  const sorted = rankPilots(pilots, stats, useEveScanSettings((state) => state.marks));
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -60,18 +62,19 @@ export function EveLocalView() {
               </thead>
               <tbody>
                 {sorted.map((pilot) => {
-                  const pvp = stats.get(pilot.id);
+                  const pvp = pilot.stats;
                   return (
                     <tr key={pilot.id} className="border-t border-line">
                       <td className="py-2 pr-3">
-                        <a href={`https://zkillboard.com/character/${pilot.id}/`} target="_blank" rel="noreferrer" className="flex items-center gap-2 font-medium text-ink-100 hover:underline">
+                        <a href={`https://zkillboard.com/character/${pilot.id}/`} target="_blank" rel="noreferrer" className={`flex items-center gap-2 font-medium hover:underline ${THREAT_COLOR[pilot.threat]}`}>
                           <Avatar name={pilot.name} src={evePortraitUrl(pilot.id)} id={String(pilot.id)} size={28} shape="square" />
                           {pilot.name}
                         </a>
+                        {pilot.note ? <p className="mt-1 text-xs text-ink-400">{pilot.note}</p> : null}
                       </td>
                       <td className="py-2 pr-3 text-ink-300">{pilot.corporation ?? "—"}</td>
                       <td className="py-2 pr-3 text-ink-300">{pilot.alliance ?? "—"}</td>
-                      <td className={(pvp?.danger ?? 0) >= 75 ? "py-2 pr-3 font-semibold text-danger-400" : "py-2 pr-3 text-ink-300"}>
+                      <td className={`py-2 pr-3 ${THREAT_COLOR[pilot.threat]}`}>
                         {pvp ? (pvp.danger === null ? "—" : `${pvp.danger}%`) : "…"}
                       </td>
                       <td className="py-2 text-ink-300">{pvp ? `${pvp.kills} / ${pvp.losses}` : "…"}</td>
@@ -82,6 +85,7 @@ export function EveLocalView() {
             </table>
           </div>
         ) : null}
+        <EveLocalSettings pilots={pilots} />
         <p className="text-xs text-ink-600">{t("eve.credit")}</p>
       </div>
     </main>

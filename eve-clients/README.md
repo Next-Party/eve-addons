@@ -14,11 +14,14 @@ Live thumbnails of your other EVE clients. Click to switch. Needs the Windows ap
   - [overlay/eve-clients/page.tsx](../apps/web/app/overlay/eve-clients/page.tsx)
   - [EveAddonPage.tsx](../apps/web/components/eve/EveAddonPage.tsx)
   - [EveClientsView.tsx](../apps/web/components/eve/EveClientsView.tsx)
+  - [OverlayShortcutRows.tsx](../apps/web/components/eve/OverlayShortcutRows.tsx)
   - [eve-clients.ts](../apps/web/lib/eve-clients.ts)
+  - [eve-overlay-layout.ts](../apps/web/lib/eve-overlay-layout.ts)
 - Windows app
   - [chat-logs.ts](../apps/desktop/src/main/eve/chat-logs.ts)
   - [client-switcher.ts](../apps/desktop/src/main/eve/client-switcher.ts)
   - [client-windows.ts](../apps/desktop/src/main/eve/client-windows.ts)
+  - [copied.ts](../apps/desktop/src/main/eve/copied.ts)
   - [ipc.ts](../apps/desktop/src/main/eve/ipc.ts)
 
 ---
@@ -39,9 +42,12 @@ Miniaturas ao vivo dos seus outros clientes do EVE. Clique para trocar. Precisa 
   - [overlay/eve-clients/page.tsx](../apps/web/app/overlay/eve-clients/page.tsx)
   - [EveAddonPage.tsx](../apps/web/components/eve/EveAddonPage.tsx)
   - [EveClientsView.tsx](../apps/web/components/eve/EveClientsView.tsx)
+  - [OverlayShortcutRows.tsx](../apps/web/components/eve/OverlayShortcutRows.tsx)
   - [eve-clients.ts](../apps/web/lib/eve-clients.ts)
+  - [eve-overlay-layout.ts](../apps/web/lib/eve-overlay-layout.ts)
 - App de Windows
   - [chat-logs.ts](../apps/desktop/src/main/eve/chat-logs.ts)
   - [client-switcher.ts](../apps/desktop/src/main/eve/client-switcher.ts)
   - [client-windows.ts](../apps/desktop/src/main/eve/client-windows.ts)
+  - [copied.ts](../apps/desktop/src/main/eve/copied.ts)
   - [ipc.ts](../apps/desktop/src/main/eve/ipc.ts)

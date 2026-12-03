@@ -122,19 +122,27 @@ public sealed class EveGateWatch
         return distances;
     }
 
-    /// <summary>O caminho com menos saltos, com origem e destino; nulo sem caminho.</summary>
-    public IReadOnlyList<EveSystem>? Route(EveSystem from, EveSystem to, bool highSecOnly)
+    /// <summary>
+    /// O caminho com menos saltos, com origem e destino; nulo sem caminho. A mais segura desvia do LowSec e do NullSec
+    /// enquanto houver volta, por mais longa que seja.
+    /// </summary>
+    public IReadOnlyList<EveSystem>? Route(EveSystem from, EveSystem to, bool safest)
     {
+        // Mais que qualquer volta só por HighSec.
+        const int dangerCost = 10_000;
         var cameFrom = new Dictionary<int, int> { [from.Id] = from.Id };
-        var queue = new Queue<int>([from.Id]);
-        while (queue.TryDequeue(out var current) && current != to.Id)
+        var costs = new Dictionary<int, int> { [from.Id] = 0 };
+        var queue = new PriorityQueue<int, int>([(from.Id, 0)]);
+        while (queue.TryDequeue(out var current, out var cost) && current != to.Id)
         {
             foreach (var gate in _gates[current])
             {
-                // O destino vale mesmo fora da alta segurança: foi a pessoa quem escolheu.
-                if ((!highSecOnly || gate.ToSystemId == to.Id || _systems[gate.ToSystemId].HighSec) && cameFrom.TryAdd(gate.ToSystemId, current))
+                var next = cost + (safest && !_systems[gate.ToSystemId].HighSec ? dangerCost : 1);
+                if (next < costs.GetValueOrDefault(gate.ToSystemId, int.MaxValue))
                 {
-                    queue.Enqueue(gate.ToSystemId);
+                    costs[gate.ToSystemId] = next;
+                    cameFrom[gate.ToSystemId] = current;
+                    queue.Enqueue(gate.ToSystemId, next);
                 }
             }
         }

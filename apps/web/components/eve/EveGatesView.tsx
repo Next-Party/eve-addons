@@ -1,12 +1,13 @@
 "use client";
 
+import clsx from "clsx";
 import { type FormEvent, useState } from "react";
 import { EveOverlayToggle } from "@/components/eve/EveOverlayToggle";
+import { EveSystemInput } from "@/components/eve/EveSystemInput";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/Input";
+import { CloseIcon } from "@/components/ui/icons";
 import { Notice } from "@/components/ui/Notice";
 import { Spinner } from "@/components/ui/Spinner";
-import { Switch } from "@/components/ui/Switch";
 import { ApiError } from "@/lib/api";
 import { desktopPermission, requestDesktopPermission } from "@/lib/desktop-notifications";
 import { eveSecurity, useEveWatch } from "@/lib/eve-watch";
@@ -32,21 +33,29 @@ function GateLine({ gate }: { gate: EveGateActivity }) {
   );
 }
 
+/** Cor de fundo: verde sem mortes na última hora, amarelo com alguma, vermelho com camp. */
+function dangerColor(kills: number, camped: boolean): string {
+  return camped ? "bg-danger-500/20" : kills > 0 ? "bg-accent-500/15" : "bg-success-500/10";
+}
+
+/** Com origem e destino (o `MaxStops` da API). */
+const MAX_STOPS = 10;
+
 /** Gate camps e rotas do EVE (ADR 0080): confere a rota e escolhe a vigiada (ver EveRouteWatch). */
 export function EveGatesView() {
   const t = useT();
   const { route: watched, setRoute } = useEveWatch();
-  const [from, setFrom] = useState(watched?.from ?? "");
-  const [to, setTo] = useState(watched?.to ?? "");
-  const [highSec, setHighSec] = useState(watched?.highSec ?? false);
+  const [stops, setStops] = useState(watched?.stops ?? ["", ""]);
+  const [highSec, setHighSec] = useState(watched?.highSec ?? true);
   const route = useEveRoute(watched);
   const camps = useEveGateCamps();
-  const camped = route.data?.hops.filter((hop) => hop.gates.some((gate) => gate.camped)).map((hop) => hop.system).join(", ") ?? "";
+  const gates = route.data?.hops.flatMap((hop) => hop.gates) ?? [];
+  const threats = [...new Set(gates.map((gate) => gate.system))].join(", ");
 
   function check(event: FormEvent) {
     event.preventDefault();
     if (desktopPermission() === "default") void requestDesktopPermission();
-    setRoute({ from: from.trim(), to: to.trim(), highSec });
+    setRoute({ stops: stops.map((stop) => stop.trim()), highSec });
   }
 
   return (
@@ -55,6 +64,7 @@ export function EveGatesView() {
         <header>
           <h1 className="font-display text-xl font-bold text-ink-100">{t("eve.gatesTitle")}</h1>
           <p className="mt-1 text-sm text-ink-500">{t("eve.killSource")}</p>
+          <p className="mt-1 text-sm text-ink-500">{t("eve.safetyTip")}</p>
         </header>
 
         <EveOverlayToggle />
@@ -63,22 +73,53 @@ export function EveGatesView() {
 
         <section className="flex flex-col gap-3">
           <h2 className="text-base font-semibold text-ink-100">{t("eve.routeTitle")}</h2>
-          <form onSubmit={check} className="flex flex-wrap items-end gap-3">
-            <Input label={t("eve.routeFrom")} value={from} onChange={(event) => setFrom(event.target.value)} placeholder="Jita" required maxLength={40} />
-            <Input label={t("eve.routeTo")} value={to} onChange={(event) => setTo(event.target.value)} placeholder="Amarr" required maxLength={40} />
-            <div className="flex h-10 items-center gap-2 text-sm text-ink-300">
-              <Switch checked={highSec} label={t("eve.routeHighSec")} onChange={setHighSec} />
-              {t("eve.routeHighSec")}
+          <form onSubmit={check} className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-end gap-3">
+              {stops.map((stop, index) => (
+                <EveSystemInput
+                  key={index}
+                  label={t(index === 0 ? "eve.routeFrom" : index < stops.length - 1 ? "eve.routeVia" : "eve.routeTo")}
+                  value={stop}
+                  onChange={(event) => setStops(stops.map((other, at) => (at === index ? event.target.value : other)))}
+                  placeholder={["Jita", "Amarr"][index]}
+                  containerClassName="w-44"
+                  required
+                  trailing={
+                    stops.length > 2 && index > 0 ? (
+                      <Button size="icon" variant="ghost" aria-label={t("eve.routeRemoveStop", { system: stop })} onClick={() => setStops(stops.filter((_, at) => at !== index))}>
+                        <CloseIcon size={14} />
+                      </Button>
+                    ) : null
+                  }
+                />
+              ))}
+              {stops.length < MAX_STOPS ? (
+                <Button variant="secondary" onClick={() => setStops([...stops, ""])}>
+                  {t("eve.routeAddStop")}
+                </Button>
+              ) : null}
             </div>
-            <Button type="submit" loading={route.isLoading}>
+            <fieldset className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-200">
+              <legend className="sr-only">{t("eve.routeMode")}</legend>
+              {([true, false] as const).map((safest) => (
+                <label key={String(safest)} className="flex items-start gap-2">
+                  <input type="radio" name="eve-route-mode" checked={highSec === safest} onChange={() => setHighSec(safest)} className="mt-1 accent-brand-500" />
+                  <span>
+                    {t(safest ? "eve.routeSafest" : "eve.routeShortest")}
+                    <span className="block text-xs text-ink-500">{t(safest ? "eve.routeSafestHint" : "eve.routeShortestHint")}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+            <Button type="submit" loading={route.isLoading} className="self-start">
               {t("eve.routeCheck")}
             </Button>
           </form>
           {route.isError ? <Notice tone="error">{route.error instanceof ApiError ? route.error.message : t("eve.routeFailed")}</Notice> : null}
           {route.data && !route.isError ? (
             <>
-              {camped ? (
-                <Notice tone="error">{t("eve.routeCamped", { count: route.data.hops.length - 1, systems: camped })}</Notice>
+              {threats ? (
+                <Notice tone={gates.some((gate) => gate.camped) ? "error" : "warning"}>{t("eve.routeCamped", { count: route.data.hops.length - 1, systems: threats })}</Notice>
               ) : route.data.live ? (
                 <Notice>{t("eve.routeClear", { count: route.data.hops.length - 1 })}</Notice>
               ) : null}
@@ -88,9 +129,11 @@ export function EveGatesView() {
                   {t("eve.routeStop")}
                 </Button>
               </div>
-              <ol className="flex flex-col divide-y divide-line rounded-[14px] border border-line-strong bg-base-850 px-4">
-                {route.data.hops.map((hop) => (
-                  <li key={hop.system} className="py-2 text-sm">
+              <p className="text-xs text-ink-500">{t("eve.colorLegend")}</p>
+              <ol className="flex flex-col divide-y divide-line overflow-hidden rounded-[14px] border border-line-strong bg-base-850">
+                {route.data.hops.map((hop, index) => (
+                  // Com os dados atrasados, nenhuma cor: verde diria que está livre.
+                  <li key={index} className={clsx("px-4 py-2 text-sm", route.data.live && dangerColor(hop.kills, hop.gates.some((gate) => gate.camped)))}>
                     <SystemName name={hop.system} value={hop.security} />
                     {hop.gates.map((gate) => (
                       <GateLine key={gate.to} gate={gate} />
@@ -109,9 +152,9 @@ export function EveGatesView() {
           {camps.isError ? <Notice tone="error">{t("eve.campsFailed")}</Notice> : null}
           {camps.data?.live && camps.data.gates.length === 0 ? <p className="text-sm text-ink-400">{t("eve.campsEmpty")}</p> : null}
           {camps.data && camps.data.gates.length > 0 ? (
-            <ul className="flex flex-col divide-y divide-line rounded-[14px] border border-line-strong bg-base-850 px-4">
+            <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-[14px] border border-line-strong bg-base-850">
               {camps.data.gates.map((gate) => (
-                <li key={`${gate.system}>${gate.to}`} className="py-2 text-sm">
+                <li key={`${gate.system}>${gate.to}`} className={clsx("px-4 py-2 text-sm", dangerColor(gate.kills, gate.camped))}>
                   <SystemName name={gate.system} value={gate.security} />
                   <GateLine gate={gate} />
                 </li>

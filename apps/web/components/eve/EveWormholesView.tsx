@@ -26,7 +26,15 @@ export function EveWormholesView() {
   return (
     <main className="min-w-0 flex-1 overflow-y-auto p-6">
       <div className="mx-auto flex max-w-4xl flex-col gap-8">
-        <h1 className="font-display text-xl font-bold text-ink-100">{t("eve.wormholesTitle")}</h1>
+        <header>
+          <h1 className="font-display text-xl font-bold text-ink-100">{t("eve.wormholesTitle")}</h1>
+          <p className="mt-1 text-sm text-ink-500">{t("eve.wormholesLead")}</p>
+          <ol className="mt-3 flex list-decimal flex-col gap-1 pl-5 text-sm text-ink-300">
+            <li>{t("eve.wormholesStep1")}</li>
+            <li>{t("eve.wormholesStep2")}</li>
+            <li>{t("eve.wormholesStep3")}</li>
+          </ol>
+        </header>
         <section className="flex flex-col gap-3">
           <Input label={t("eve.wormholeCode")} value={code} onChange={(event) => setCode(event.target.value)} placeholder="H296" maxLength={4} containerClassName="w-40" />
           {found ? (

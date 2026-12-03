@@ -12,6 +12,9 @@ public static class EveRouteEndpoints
 {
     private const int MaxGates = 20;
 
+    /// <summary>Paradas de uma rota, com origem e destino.</summary>
+    private const int MaxStops = 10;
+
     /// <summary>Até onde um aviso de intel interessa.</summary>
     private const int MaxJumps = 10;
 
@@ -76,21 +79,35 @@ public static class EveRouteEndpoints
     private static async Task<IResult> LocalStatsAsync(long[] ids, EveLocalScan scan, CancellationToken ct)
         => TypedResults.Ok(await scan.StatsAsync(ids.Distinct().Take(EveLocalScan.StatsBatch), ct));
 
-    private static IResult Route(string? from, string? to, bool? highSec, EveKillFeedWorker feed, TimeProvider clock)
+    /// <summary>De <paramref name="from"/> a <paramref name="to"/>, passando por <paramref name="via"/> na ordem. <paramref name="highSec"/>: a mais segura.</summary>
+    private static IResult Route(string? from, string? to, string[]? via, bool? highSec, EveKillFeedWorker feed, TimeProvider clock)
     {
         if (feed.Watch is not { } watch)
         {
             return ApiResults.Unavailable("O mapa do EVE ainda está carregando. Tente de novo em instantes.");
         }
 
-        if (watch.Find(from) is not { } origin || watch.Find(to) is not { } destination)
+        string?[] names = [from, .. via ?? [], to];
+        if (names.Length > MaxStops)
+        {
+            return ApiResults.Invalid($"Uma rota tem no máximo {MaxStops} sistemas escolhidos.");
+        }
+
+        var stops = names.Select(watch.Find).OfType<EveSystem>().ToList();
+        if (stops.Count < names.Length)
         {
             return ApiResults.Invalid("Sistema não encontrado no EVE. Confira os nomes.");
         }
 
-        if (watch.Route(origin, destination, highSec == true) is not { } route)
+        List<EveSystem> route = [stops[0]];
+        foreach (var stop in stops.Skip(1))
         {
-            return ApiResults.Invalid("Não há caminho por stargates entre esses sistemas.");
+            if (watch.Route(route[^1], stop, highSec == true) is not { } leg)
+            {
+                return ApiResults.Invalid("Não há caminho por stargates entre esses sistemas.");
+            }
+
+            route.AddRange(leg.Skip(1));
         }
 
         var now = clock.GetUtcNow();

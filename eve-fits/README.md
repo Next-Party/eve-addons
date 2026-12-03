@@ -13,6 +13,7 @@ Keep your own ship fits or your server's and copy them straight into the game.
   - [addons/eve-fits/page.tsx](../apps/web/app/app/addons/eve-fits/page.tsx)
   - [EveAddonPage.tsx](../apps/web/components/eve/EveAddonPage.tsx)
   - [EveFitsView.tsx](../apps/web/components/eve/EveFitsView.tsx)
+  - [eve-market.ts](../apps/web/lib/eve-market.ts)
   - [queries-eve-tools.ts](../apps/web/lib/queries-eve-tools.ts)
 - Server
   - [EveToolEndpoints.cs](../apps/api/NextParty.Api/Endpoints/EveToolEndpoints.cs)
@@ -34,6 +35,7 @@ Guarde as suas builds de nave ou as do seu servidor e copie direto para o jogo.
   - [addons/eve-fits/page.tsx](../apps/web/app/app/addons/eve-fits/page.tsx)
   - [EveAddonPage.tsx](../apps/web/components/eve/EveAddonPage.tsx)
   - [EveFitsView.tsx](../apps/web/components/eve/EveFitsView.tsx)
+  - [eve-market.ts](../apps/web/lib/eve-market.ts)
   - [queries-eve-tools.ts](../apps/web/lib/queries-eve-tools.ts)
 - Servidor
   - [EveToolEndpoints.cs](../apps/api/NextParty.Api/Endpoints/EveToolEndpoints.cs)

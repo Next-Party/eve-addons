@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { OverlayShortcutRows } from "@/components/eve/OverlayShortcutRows";
 import { Notice } from "@/components/ui/Notice";
 import { ToggleRow } from "@/components/ui/ToggleRow";
 import { desktopEveClients } from "@/lib/desktop-bridge";
@@ -22,7 +23,12 @@ export function EveClientsView() {
           <p className="mt-1 text-sm text-ink-500">{t("eve.clientsLead")}</p>
         </header>
         {inApp === false ? <Notice tone="warning">{t("eve.clientsNeedsApp")}</Notice> : null}
-        {inApp ? <ToggleRow label={t("eve.clientsToggle")} description={t("eve.clientsToggleDescription")} checked={on} onChange={setOn} /> : null}
+        {inApp ? (
+          <div className="flex flex-col gap-2">
+            <ToggleRow label={t("eve.clientsToggle")} description={t("eve.clientsToggleDescription")} checked={on} onChange={setOn} />
+            <OverlayShortcutRows ids={["clients"]} />
+          </div>
+        ) : null}
         <Notice tone="warning">{t("eve.clientsRisk")}</Notice>
         <p className="text-xs text-ink-600">{t("eve.credit")}</p>
       </div>
