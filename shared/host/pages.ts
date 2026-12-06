@@ -1,0 +1,39 @@
+/**
+ * As páginas de um addon (interface, painéis e a de fundo) não se falam direto: quem leva o recado é o host, que
+ * sabe onde cada uma está aberta (janela, painel do overlay, página escondida). Este é o contrato que o addon usa;
+ * quem o cumpre é registrado por shared/host/connect.ts.
+ */
+
+/** Que página do addon é esta. */
+export type PageRole = "interface" | "panel" | "background";
+
+/** Para quem vai: a interface, a de fundo, todos os painéis ou o id de um painel. */
+export type PageTarget = "interface" | "background" | "panels" | (string & {});
+
+export interface AddonPages {
+  readonly addon: string;
+  readonly role: PageRole;
+  /** O id do painel, quando a página é um painel. */
+  readonly panel: string | null;
+  send(to: PageTarget, data: unknown): void;
+  /** Recebe o que as outras páginas do mesmo addon mandaram para esta; devolve a função que desliga. */
+  on(handler: (data: unknown) => void): () => void;
+}
+
+let current: AddonPages | null = null;
+
+export function setAddonPages(pages: AddonPages): void {
+  current = pages;
+}
+
+export function addonPages(): AddonPages {
+  if (!current) throw new Error("Página de addon sem host: abra pelo programa que hospeda os addons.");
+  return current;
+}
+
+/** Quem recebe uma mensagem endereçada a `to`. */
+export function isFor(to: PageTarget, page: Pick<AddonPages, "role" | "panel">): boolean {
+  if (to === "interface" || to === "background") return page.role === to;
+  if (to === "panels") return page.role === "panel";
+  return page.role === "panel" && page.panel === to;
+}

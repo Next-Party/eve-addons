@@ -1,0 +1,87 @@
+/*
+  O tema "eve": a cara da interface do jogo (painel escuro, canto reto, linha fina e ciano). É o único lugar com cor
+  escrita: o código dos addons só usa as variáveis (a checagem de cores barra hex fora desta pasta).
+  Provisório: quando o kit do Next-Party/overlay sair, este arquivo dá lugar ao temas/eve de lá.
+  A fonte do jogo é da CCP: a Chakra Petch é a livre mais próxima, usada só se estiver instalada (nada é baixado).
+*/
+:root {
+  --ui-font: "Chakra Petch", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --ui-font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  --ui-canvas: #030405;
+  --ui-base-950: #050708;
+  --ui-base-900: #0a0d0f;
+  --ui-base-850: #0f1417;
+  --ui-base-800: #151b1f;
+  --ui-base-700: #1e272c;
+  --ui-base-600: #2b373e;
+  --ui-base-500: #40505a;
+
+  --ui-ink-100: #f2f6f7;
+  --ui-ink-200: #d3dcdf;
+  --ui-ink-300: #b5c1c6;
+  --ui-ink-400: #98a6ac;
+  --ui-ink-500: #84939a;
+  --ui-ink-600: #7f8e95;
+  --ui-ink-700: #7a8990;
+
+  --ui-accent-300: #a6dcea;
+  --ui-accent-400: #7cc6da;
+  --ui-accent-500: #58a7bf;
+  --ui-accent-600: #448ba1;
+  --ui-on-accent: #031419;
+
+  --ui-brand-300: #a6dcea;
+  --ui-brand-400: #7cc6da;
+  --ui-brand-500: #2c7a92;
+  --ui-brand-600: #256a7f;
+
+  --ui-danger-400: #ff6b6b;
+  --ui-danger-500: #c43737;
+  --ui-success-300: #7ee787;
+  --ui-success-400: #56d364;
+  --ui-success-500: #3fb950;
+  --ui-warning-400: #e3b341;
+
+  --ui-line: rgb(160 200 215 / 0.12);
+  --ui-line-strong: rgb(160 200 215 / 0.24);
+  /* As linhas pares das listas, como as do jogo. */
+  --ui-row-alt: rgb(255 255 255 / 0.03);
+  --ui-shadow: 0 2px 10px rgb(0 0 0 / 0.5);
+  --ui-crumb-edge: rgb(0 0 0 / 0.35);
+
+  --ui-radius-panel: 0;
+  --ui-radius-shell: 0;
+  --ui-button-shape: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+
+  /* A segurança do sistema, de 1.0 a 0.0, como no mapa do jogo; as três últimas mais claras, para dar para ler. */
+  --eve-security-10: #2e74df;
+  --eve-security-9: #389cf6;
+  --eve-security-8: #4acff3;
+  --eve-security-7: #62daa6;
+  --eve-security-6: #71e554;
+  --eve-security-5: #eeff83;
+  --eve-security-4: #dc6c08;
+  --eve-security-3: #ce4611;
+  --eve-security-2: #e03a3e;
+  --eve-security-1: #c9574b;
+  --eve-security-0: #c9609f;
+
+  /* A reputação como o jogo pinta no Local: péssima, ruim e boa. */
+  --eve-standing-terrible: #bf1e14;
+  --eve-standing-bad: #e0661a;
+  --eve-standing-good: #2f86e0;
+  --eve-standing-glyph: #ffffff;
+
+  /* O fundo dos avatares sem foto, escolhido pelo id: contrastam com texto claro. */
+  --ui-avatar-0: #6d5cf0;
+  --ui-avatar-1: #d98a12;
+  --ui-avatar-2: #2f8f6b;
+  --ui-avatar-3: #c2557c;
+  --ui-avatar-4: #2d7fb8;
+  --ui-avatar-5: #8c5bd4;
+  --ui-avatar-6: #b8562f;
+  --ui-avatar-7: #3f7f5c;
+  --ui-avatar-8: #a7452f;
+  --ui-avatar-9: #4f6bd6;
+}

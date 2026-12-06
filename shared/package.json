@@ -1,0 +1,5 @@
+{
+  "name": "@eve-addons/shared",
+  "private": true,
+  "type": "module"
+}
