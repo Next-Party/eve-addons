@@ -1,0 +1,27 @@
+{
+  "id": "eve-local",
+  "name": "EVE: ThreatScan",
+  "game": "eve-online",
+  "description": "Copie a lista do Local e veja quem é perigoso, com corporação, aliança e PvP; pelo atalho, mostra as ameaças sobre o jogo.",
+  "version": "1.0.0",
+  "interface": "interface.html",
+  "panels": [
+    {
+      "id": "threats",
+      "name": "ThreatScan",
+      "url": "threats.html",
+      "width": 220,
+      "position": {
+        "x": 0.02,
+        "y": 0.08
+      }
+    }
+  ],
+  "background": "background.html",
+  "permissions": [
+    "clipboard.onShortcut",
+    "shortcuts",
+    "overlay"
+  ],
+  "theme": "eve"
+}

@@ -1,0 +1,26 @@
+{
+  "id": "eve-market",
+  "name": "EVE: mercado",
+  "game": "eve-online",
+  "description": "Compare o preço de um item nos cinco centros de comércio; pelo atalho, abre o mercado sobre o jogo.",
+  "version": "1.0.0",
+  "interface": "interface.html",
+  "panels": [
+    {
+      "id": "market",
+      "name": "Mercado",
+      "url": "market.html",
+      "width": 1100,
+      "position": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    }
+  ],
+  "background": "background.html",
+  "permissions": [
+    "shortcuts",
+    "overlay"
+  ],
+  "theme": "eve"
+}

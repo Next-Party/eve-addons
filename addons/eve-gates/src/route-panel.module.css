@@ -1,0 +1,57 @@
+/* A barra de quadrados da rota, um por sistema, na cor da segurança (como a do jogo). Só variáveis do tema. */
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  /* O contorno do alerta (até 3 px) não encosta no vizinho. */
+  gap: 6px;
+  margin: 0.25rem 0.125rem;
+  padding: 0;
+  list-style: none;
+}
+
+.crumb {
+  width: 10px;
+  height: 10px;
+  background: var(--crumb);
+  box-shadow: inset 0 0 0 1px var(--ui-crumb-edge);
+}
+
+/* O nome do sistema com o mouse em cima do quadrado. */
+.tip {
+  pointer-events: none;
+  box-shadow: var(--ui-shadow);
+}
+
+/* Onde a pessoa está: o primeiro da rota. */
+.here {
+  outline: 1px solid var(--ui-ink-100);
+  outline-offset: 1px;
+}
+
+.kills {
+  outline: 1px solid var(--ui-warning-400);
+  outline-offset: 1px;
+}
+
+.intel {
+  outline: 2px solid var(--ui-danger-400);
+  outline-offset: 1px;
+}
+
+.camped {
+  outline: 2px solid var(--ui-danger-500);
+  outline-offset: 1px;
+  animation: blink 1.2s steps(2, jump-none) infinite;
+}
+
+@keyframes blink {
+  50% {
+    outline-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .camped {
+    animation: none;
+  }
+}

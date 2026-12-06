@@ -1,0 +1,5 @@
+{
+  "name": "@eve-addons/eve-clients",
+  "private": true,
+  "type": "module"
+}

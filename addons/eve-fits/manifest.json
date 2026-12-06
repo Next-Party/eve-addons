@@ -1,0 +1,11 @@
+{
+  "id": "eve-fits",
+  "name": "EVE: builds",
+  "game": "eve-online",
+  "description": "Guarde as suas builds de nave ou as do seu servidor e copie direto para o jogo.",
+  "version": "1.0.0",
+  "interface": "interface.html",
+  "panels": [],
+  "permissions": [],
+  "theme": "eve"
+}

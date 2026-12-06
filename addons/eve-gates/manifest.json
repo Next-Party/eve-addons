@@ -1,0 +1,25 @@
+{
+  "id": "eve-gates",
+  "name": "EVE: gate camps e rotas",
+  "game": "eve-online",
+  "description": "Veja quais stargates estão com gente esperando agora e confira a sua rota antes de viajar; avisa quando a rota vigiada ganha um camp.",
+  "version": "1.0.0",
+  "interface": "interface.html",
+  "panels": [
+    {
+      "id": "route",
+      "name": "Rota",
+      "url": "route.html",
+      "width": 300,
+      "position": {
+        "x": 0.5,
+        "y": 0.02
+      }
+    }
+  ],
+  "background": "background.html",
+  "permissions": [
+    "overlay"
+  ],
+  "theme": "eve"
+}

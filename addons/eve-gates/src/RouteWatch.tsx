@@ -1,0 +1,56 @@
+import { desktopPermission, playNotificationSound } from "@shared/host/notify";
+import { useT } from "@shared/i18n";
+import { useWatchedRoute } from "@shared/lib/eve-route";
+import { type EveRoutePanel, type EveRouteSystem, newIncidents, routeIncidents } from "@shared/lib/eve-watch";
+import { usePublish } from "@shared/lib/page-messages";
+import { type EveRouteInput, useEveRoute } from "@shared/lib/queries-eve";
+import { useEffect, useMemo, useRef } from "react";
+
+/** A mensagem com a rota pronta para o painel. */
+export const ROUTE_MESSAGE = "route";
+
+/**
+ * A página de fundo do eve-gates: vigia a rota escolhida na interface, avisa do incidente novo e manda ao painel a rota
+ * pronta. Não desenha nada.
+ */
+export function RouteWatch() {
+  const t = useT();
+  const watched = useWatchedRoute((state) => state.route);
+  const { data } = useEveRoute(watched);
+
+  const known = useRef<{ route: EveRouteInput; incidents: Set<string> } | null>(null);
+  useEffect(() => {
+    if (!watched || !data) return;
+    const incidents = routeIncidents(data.hops);
+    const fresh = newIncidents(known.current?.route === watched ? known.current.incidents : null, incidents);
+    known.current = { route: watched, incidents: new Set(incidents) };
+    if (fresh.length === 0) return;
+    playNotificationSound();
+    if (desktopPermission() === "granted") {
+      try {
+        new Notification(t("eve.alertTitle"), { body: fresh.join(", "), tag: "eve-gates" });
+      } catch {
+        // Bloqueado pelo sistema: o som e o painel continuam.
+      }
+    }
+  }, [watched, data, t]);
+
+  const panel = useMemo((): EveRoutePanel | null => {
+    const hops = data?.hops;
+    if (!watched || !hops) return null;
+    return {
+      stops: watched.stops,
+      jumps: hops.length - 1,
+      live: data.live,
+      gates: hops.flatMap((hop) => hop.gates),
+      systems: hops.map((hop): EveRouteSystem => ({
+        name: hop.system,
+        security: hop.security,
+        alert: hop.gates.some((gate) => gate.camped) ? "camped" : hop.gates.length > 0 ? "kills" : null,
+      })),
+    };
+  }, [watched, data]);
+  usePublish(ROUTE_MESSAGE, panel, ["panels"]);
+
+  return null;
+}

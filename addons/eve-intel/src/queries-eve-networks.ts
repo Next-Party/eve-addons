@@ -1,0 +1,129 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { api } from "@shared/host/api";
+import { realtime, RealtimeEvent } from "@shared/host/realtime";
+
+/** Uma rede de intel do EVE de quem pergunta (ADR 0080). `requests`: pedidos esperando, só para quem decide. */
+export interface EveNetwork {
+  id: string;
+  name: string;
+  public: boolean;
+  approval: boolean;
+  role: "owner" | "moderator" | "member";
+  pending: boolean;
+  active: boolean;
+  members: number;
+  requests: number;
+}
+
+export interface EveNetworkFound {
+  id: string;
+  name: string;
+  approval: boolean;
+  members: number;
+  joined: boolean;
+}
+
+export interface EveNetworkMember {
+  userId: string;
+  name: string;
+  role: EveNetwork["role"];
+  pending: boolean;
+}
+
+/** `inviteCode`: só para o dono e os moderadores. */
+export interface EveNetworkDetail {
+  network: EveNetwork;
+  inviteCode: string | null;
+  members: EveNetworkMember[];
+}
+
+const BASE = "/api/v1/me/eve/networks";
+const listKey = ["eve", "networks"] as const;
+const detailKey = (id: string) => ["eve", "networks", id] as const;
+
+/** O link que o dono manda: abre o Meu EVE pronto para entrar. */
+export const networkInviteLink = (code: string) => `${window.location.origin}/app/eve?rede=${encodeURIComponent(code)}`;
+
+/** O código de um link de convite colado inteiro, ou o código sozinho. */
+export function readInviteCode(text: string): string | null {
+  const trimmed = text.trim();
+  let code = trimmed;
+  try {
+    code = new URL(trimmed).searchParams.get("rede") ?? "";
+  } catch {
+    // Não é link: é o código.
+  }
+  return /^[a-z0-9]{10}$/i.test(code) ? code.toLowerCase() : null;
+}
+
+/** Uma rede mudou (entrou alguém, foi aceito, apagada): relê tudo o que é das redes. */
+function useNetworkEvents() {
+  const queryClient = useQueryClient();
+  useEffect(() => realtime.on(RealtimeEvent.EveNetworksUpdated, () => void queryClient.invalidateQueries({ queryKey: listKey })), [queryClient]);
+}
+
+export function useEveNetworks(enabled = true) {
+  useNetworkEvents();
+  return useQuery({ queryKey: listKey, queryFn: () => api.get<EveNetwork[]>(BASE), enabled, staleTime: 60_000, retry: false });
+}
+
+export function useEveNetwork(id: string | null) {
+  return useQuery({ queryKey: detailKey(id ?? ""), queryFn: () => api.get<EveNetworkDetail>(`${BASE}/${id}`), enabled: id !== null, retry: false });
+}
+
+export function useEveNetworkSearch(term: string) {
+  const q = term.trim();
+  return useQuery({
+    queryKey: ["eve", "networks", "search", q] as const,
+    queryFn: () => api.get<EveNetworkFound[]>(`${BASE}/search?${new URLSearchParams({ q })}`),
+    enabled: q.length >= 2,
+    staleTime: 30_000,
+  });
+}
+
+type NetworkAction =
+  | { kind: "create"; name: string; public: boolean; approval: boolean }
+  | { kind: "update"; id: string; name?: string; public?: boolean; approval?: boolean }
+  | { kind: "delete"; id: string }
+  | { kind: "join"; id: string }
+  | { kind: "join-code"; code: string }
+  | { kind: "invite"; id: string }
+  | { kind: "active"; id: string; active: boolean }
+  | { kind: "approve"; id: string; userId: string }
+  | { kind: "role"; id: string; userId: string; moderator: boolean }
+  | { kind: "remove"; id: string; userId: string };
+
+function run(action: NetworkAction): Promise<unknown> {
+  switch (action.kind) {
+    case "create":
+      return api.post<EveNetwork>(BASE, { name: action.name, public: action.public, approval: action.approval });
+    case "update":
+      return api.patch<void>(`${BASE}/${action.id}`, { name: action.name, public: action.public, approval: action.approval });
+    case "delete":
+      return api.delete<void>(`${BASE}/${action.id}`);
+    case "join":
+      return api.post<EveNetwork>(`${BASE}/${action.id}/join`);
+    case "join-code":
+      return api.post<EveNetwork>(`${BASE}/join/${encodeURIComponent(action.code)}`);
+    case "invite":
+      return api.post<{ inviteCode: string }>(`${BASE}/${action.id}/invite`);
+    case "active":
+      return api.put<void>(`${BASE}/${action.id}/active`, { active: action.active });
+    case "approve":
+      return api.post<void>(`${BASE}/${action.id}/members/${action.userId}/approve`);
+    case "role":
+      return api.put<void>(`${BASE}/${action.id}/members/${action.userId}/role`, { moderator: action.moderator });
+    case "remove":
+      return api.delete<void>(`${BASE}/${action.id}/members/${action.userId}`);
+  }
+}
+
+/** Tudo o que se faz numa rede; relê a lista e os detalhes depois. */
+export function useEveNetworkAction() {
+  const queryClient = useQueryClient();
+  return useMutation<unknown, Error, NetworkAction>({
+    mutationFn: run,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: listKey }),
+  });
+}

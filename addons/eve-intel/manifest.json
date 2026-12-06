@@ -1,0 +1,28 @@
+{
+  "id": "eve-intel",
+  "name": "EVE: alertas de intel",
+  "game": "eve-online",
+  "description": "Avisa quando um canal de intel cita um sistema perto de você e manda avisos rápidos às suas redes de intel. Precisa do app de Windows.",
+  "version": "1.0.0",
+  "interface": "interface.html",
+  "panels": [
+    {
+      "id": "alerts",
+      "name": "Alertas de intel",
+      "url": "alerts.html",
+      "width": 300,
+      "position": {
+        "x": 0.5,
+        "y": 0.2
+      }
+    }
+  ],
+  "background": "background.html",
+  "permissions": [
+    "game.chatLogs",
+    "game.gameLogs",
+    "shortcuts",
+    "overlay"
+  ],
+  "theme": "eve"
+}

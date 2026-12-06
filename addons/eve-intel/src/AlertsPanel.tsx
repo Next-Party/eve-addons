@@ -1,0 +1,33 @@
+import { PanelBody } from "@shared/components/PanelBody";
+import { useT } from "@shared/i18n";
+import { intelAge } from "@shared/lib/eve-intel";
+import type { EveIntelPanelReport } from "@shared/lib/eve-watch";
+import { usePanelState } from "@shared/lib/panel";
+import { useNow } from "@shared/lib/use-now";
+import clsx from "clsx";
+import { INTEL_MESSAGE, type IntelLive } from "./intel-live";
+
+/** Avisos mostrados sobre o jogo; o resto fica na interface. */
+const SHOWN = 3;
+
+/** O painel dos alertas de intel sobre o jogo: os avisos perto, os novos primeiro, com a idade de cada um. */
+export function AlertsPanel() {
+  const t = useT();
+  const live = usePanelState<IntelLive>(INTEL_MESSAGE, (sample) => ({ found: true, available: [], system: null, reports: sample.intel.map((report) => ({ ...report, speaker: "" })) }));
+  const shown: EveIntelPanelReport[] = (live?.reports ?? []).slice(0, SHOWN);
+  const now = useNow(30_000, shown.length > 0);
+  if (shown.length === 0) return null;
+  return (
+    <PanelBody label={t("eve.hudIntel")}>
+      {shown.map((report) => {
+        const age = intelAge(report.at, now);
+        return (
+          <p key={report.id} className={clsx("truncate font-bold", age === null ? "text-danger-400" : "text-accent-300")}>
+            {report.jumps === null ? report.system : t("eve.intelReport", { system: report.system, jumps: report.jumps })} <span className="font-normal">{report.text}</span>
+            {age === null ? null : <span className="font-normal text-ink-400"> · {t("eve.intelAge", { minutes: age })}</span>}
+          </p>
+        );
+      })}
+    </PanelBody>
+  );
+}

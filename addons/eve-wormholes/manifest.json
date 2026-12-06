@@ -1,0 +1,11 @@
+{
+  "id": "eve-wormholes",
+  "name": "EVE: wormholes e mapa",
+  "game": "eve-online",
+  "description": "Um mapa dos wormholes que a sua sala de voz encontrou, e para onde cada código leva.",
+  "version": "1.0.0",
+  "interface": "interface.html",
+  "panels": [],
+  "permissions": [],
+  "theme": "eve"
+}

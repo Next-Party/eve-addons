@@ -1,0 +1,15 @@
+{
+  "id": "eve-clients",
+  "name": "EVE: outras contas",
+  "game": "eve-online",
+  "description": "Miniaturas ao vivo dos seus outros clientes do EVE; clique ou use o atalho para trazer um para a frente. Precisa do app de Windows.",
+  "version": "1.0.0",
+  "interface": "interface.html",
+  "panels": [],
+  "background": "background.html",
+  "permissions": [
+    "game.windows",
+    "shortcuts"
+  ],
+  "theme": "eve"
+}

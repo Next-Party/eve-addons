@@ -1,0 +1,39 @@
+/* O ícone de reputação antes do nome, como o jogo pinta no Local; os sem ícone guardam o lugar. Só variáveis do tema. */
+.standing {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 11px;
+  height: 11px;
+  margin-top: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--eve-standing-glyph);
+}
+
+.terrible {
+  background: var(--eve-standing-terrible);
+}
+
+.bad {
+  background: var(--eve-standing-bad);
+}
+
+.good {
+  background: var(--eve-standing-good);
+}
+
+.terrible::after,
+.bad::after {
+  content: "−";
+}
+
+.good::after {
+  content: "+";
+}
+
+/* As linhas das listas alternam um pouco o fundo, como as do jogo. */
+.rows > :nth-child(even) {
+  background: var(--ui-row-alt);
+}
