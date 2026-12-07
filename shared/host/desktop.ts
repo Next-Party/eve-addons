@@ -23,4 +23,6 @@ export const desktopEveMarket = () => eveHost().desktop.eveMarket();
 export const desktopEveAlert = () => eveHost().desktop.eveAlert();
 export const desktopEveScan = () => eveHost().desktop.eveScan();
 export const desktopEveClients = () => eveHost().desktop.eveClients();
+/** Painel sobre o jogo: pega o mouse e o teclado (on) ou devolve ao jogo. */
+export const desktopOverlayInteract = (on: boolean) => eveHost().desktop.overlayInteract?.(on);
 export const hasAddonOverlay = () => eveHost().desktop.hasAddonOverlay();

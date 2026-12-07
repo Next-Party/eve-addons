@@ -222,6 +222,9 @@ export async function connectRemote(page: PageIdentity, allowedOrigins?: string[
             }
           : null,
       hasAddonOverlay: () => app.overlay,
+      overlayInteract: (on: boolean) => {
+        if (page.role === "panel") void ask("overlay.interact", { on }).catch(() => undefined);
+      },
     },
     notify: {
       playNotificationSound: () => void ask("notify.sound").catch(() => undefined),

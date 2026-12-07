@@ -74,6 +74,8 @@ export interface EveHostDesktop {
   eveClients(): DesktopAddonOverlay | null;
   /** A janela dos addons sobre o jogo existe neste app. */
   hasAddonOverlay(): boolean;
+  /** Só de painel: pega o mouse e o teclado sobre o jogo (on) ou devolve ao jogo. Sem host que atenda, não faz nada. */
+  overlayInteract?(on: boolean): void;
 }
 
 export type EveRealtimeEventName = "eve.alert" | "eve.marks.updated" | "eve.networks.updated" | "addon.message";
