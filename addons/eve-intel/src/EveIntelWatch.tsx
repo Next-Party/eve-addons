@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef } from "react";
-import { INTEL_MESSAGE, type IntelLive } from "./intel-live";
+import { INTEL_MESSAGE, INTEL_OPEN, type IntelLive, OPEN_SHORTCUT } from "./intel-live";
 import { ApiError } from "@shared/host/api";
-import { desktopEveAlert, desktopEveLogs } from "@shared/host/desktop";
+import { desktopAddonShortcut, desktopEveAlert, desktopEveLogs } from "@shared/host/desktop";
 import { toElectron, useOverlayShortcuts } from "@shared/host/hotkeys";
 import { desktopPermission, playNotificationSound } from "@shared/host/notify";
 import { type EveAlertEvent, realtime, RealtimeEvent } from "@shared/host/realtime";
 import { useT } from "@shared/i18n";
 import { alertAround, type EveIntelReport, type EveNearbySystem, inAlertRange, readIntel, routeAhead, useEveIntel } from "@shared/lib/eve-intel";
 import { useWatchedRoute } from "@shared/lib/eve-route";
-import { usePublish, useShare } from "@shared/lib/page-messages";
+import { sendTo, usePublish, useShare } from "@shared/lib/page-messages";
 import { AROUND_KEY, INTEL_SYSTEMS_KEY } from "@shared/lib/shared-keys";
 import { useEveNearby, useEveRoute } from "@shared/lib/queries-eve";
 import { FLEET_ALERTS, NoTargetsError, useFleetAlert } from "@shared/components/use-fleet-alert";
@@ -70,6 +70,15 @@ export function EveIntelWatch() {
       }),
     [help, suspect, send, t],
   );
+
+  // O atalho que abre os Ajustes no painel. Ouvido aqui, e não no painel: a página de fundo vive enquanto o addon está
+  // ligado, e o painel só existe com a sobreposição aberta. Quem sabe se os Ajustes estão abertos é o painel, por isso
+  // o aviso só diz "apertou".
+  useEffect(() => {
+    const accelerator = toElectron(OPEN_SHORTCUT);
+    if (!accelerator) return;
+    return desktopAddonShortcut("open")?.listen([accelerator], () => sendTo("panels", { type: INTEL_OPEN }));
+  }, []);
 
   useEffect(() => {
     if (!logs) return;
