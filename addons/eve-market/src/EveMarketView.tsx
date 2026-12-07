@@ -3,7 +3,8 @@ import { useDeferredValue, useMemo, useState } from "react";
 import { ApiError } from "@shared/host/api";
 import { useT } from "@shared/i18n";
 import { numberFormat } from "@shared/i18n/intl";
-import { eveSecurity, searchNames } from "@shared/lib/eve-watch";
+import { EveSystem } from "@shared/components/EveSystem";
+import { searchNames } from "@shared/lib/eve-watch";
 import { useEveMarket, useEveMarketPlaces, useEveTypes } from "@shared/lib/queries-eve-tools";
 import { Avatar } from "@shared/ui/Avatar";
 import { Input } from "@shared/ui/Input";
@@ -149,7 +150,7 @@ function ItemPrices({ item }: { item: EveItem }) {
               {places.data.map((place, index) => (
                 <tr key={index} className="border-t border-line text-ink-300">
                   <td className="py-2 pr-3">
-                    <span className="font-medium text-ink-100">{place.system}</span> <span className="text-xs text-ink-500">{eveSecurity(place.security)}</span>
+                    <EveSystem name={place.system} security={place.security} />
                     <span className="block text-xs text-ink-500">{place.place ?? t("eve.marketStructure")}</span>
                   </td>
                   <td className={CELL}>{isk(place.price)}</td>

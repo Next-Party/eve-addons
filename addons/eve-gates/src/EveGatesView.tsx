@@ -4,22 +4,14 @@ import { ApiError } from "@shared/host/api";
 import { desktopPermission, requestDesktopPermission } from "@shared/host/notify";
 import { useT } from "@shared/i18n";
 import { useWatchedRoute } from "@shared/lib/eve-route";
-import { eveSecurity } from "@shared/lib/eve-watch";
 import { formatRelativeTime } from "@shared/lib/format";
 import { type EveGateActivity, useEveGateCamps, useEveRoute } from "@shared/lib/queries-eve";
 import { Button } from "@shared/ui/Button";
 import { CloseIcon } from "@shared/ui/icons";
 import { Notice } from "@shared/ui/Notice";
 import { Spinner } from "@shared/ui/Spinner";
+import { EveSystem } from "@shared/components/EveSystem";
 import { EveSystemInput } from "@shared/components/EveSystemInput";
-
-function SystemName({ name, value }: { name: string; value: number }) {
-  return (
-    <span className="font-medium text-ink-100">
-      {name} <span className="text-xs text-ink-500">{eveSecurity(value)}</span>
-    </span>
-  );
-}
 
 function GateLine({ gate }: { gate: EveGateActivity }) {
   const t = useT();
@@ -131,7 +123,7 @@ export function EveGatesView() {
                 {route.data.hops.map((hop, index) => (
                   // Com os dados atrasados, nenhuma cor: verde diria que está livre.
                   <li key={index} className={clsx("rounded-lg border border-line px-2 py-1 text-xs", route.data.live && dangerColor(hop.kills, hop.gates.some((gate) => gate.camped)))}>
-                    <SystemName name={hop.system} value={hop.security} />
+                    <EveSystem name={hop.system} security={hop.security} />
                     {hop.kills > 0 ? (
                       <span className="text-ink-300" title={t("eve.systemKills", { count: hop.kills })}>
                         {" "}
@@ -146,7 +138,7 @@ export function EveGatesView() {
                 <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-[14px] border border-line-strong bg-base-850">
                   {gates.map((gate, index) => (
                     <li key={index} className={clsx("px-4 py-2 text-sm", dangerColor(gate.kills, gate.camped))}>
-                      <SystemName name={gate.system} value={gate.security} />
+                      <EveSystem name={gate.system} security={gate.security} />
                       <GateLine gate={gate} />
                     </li>
                   ))}
@@ -165,7 +157,7 @@ export function EveGatesView() {
             <ul className="flex flex-col divide-y divide-line overflow-hidden rounded-[14px] border border-line-strong bg-base-850">
               {camps.data.gates.map((gate) => (
                 <li key={`${gate.system}>${gate.to}`} className={clsx("px-4 py-2 text-sm", dangerColor(gate.kills, gate.camped))}>
-                  <SystemName name={gate.system} value={gate.security} />
+                  <EveSystem name={gate.system} security={gate.security} />
                   <GateLine gate={gate} />
                 </li>
               ))}

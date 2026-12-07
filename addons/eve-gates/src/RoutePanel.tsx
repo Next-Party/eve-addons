@@ -1,8 +1,9 @@
+import { EveSystem } from "@shared/components/EveSystem";
 import { PanelBody } from "@shared/components/PanelBody";
 import { useT } from "@shared/i18n";
 import { desktopOverlayInteract } from "@shared/host/desktop";
 import { useWatchedRoute } from "@shared/lib/eve-route";
-import { type EveRoutePanel, type EveRouteSystem, eveSecurity, eveSecurityStep, minutesSince } from "@shared/lib/eve-watch";
+import { type EveRoutePanel, type EveRouteSystem, eveSecurityStep, minutesSince } from "@shared/lib/eve-watch";
 import { isPreview, usePanelState } from "@shared/lib/panel";
 import type { EveGateActivity } from "@shared/lib/queries-eve";
 import { useNow } from "@shared/lib/use-now";
@@ -58,17 +59,12 @@ export function RoutePanel() {
       {route.intel.length > 0 ? <p className="font-bold text-danger-400">{t("eve.routeIntel", { systems: route.intel.join(", ") })}</p> : null}
       {route.gates.map((gate, index) => (
         <p key={index} className={gate.camped ? "text-danger-400" : "text-warning-400"}>
-          <Security value={gate.security} /> <span className="text-ink-100">{gate.system}</span> → {gate.to} · {t("eve.routeKills", { count: gate.kills })} ·{" "}
+          <EveSystem name={gate.system} security={gate.security} /> → {gate.to} · {t("eve.routeKills", { count: gate.kills })} ·{" "}
           {t("eve.intelAge", { minutes: minutesSince(gate.lastKillAt, now) })}
         </p>
       ))}
     </PanelBody>
   );
-}
-
-/** O número da segurança na cor do jogo, antes do nome do sistema. */
-function Security({ value }: { value: number }) {
-  return <span style={{ color: `var(--eve-security-${eveSecurityStep(value)})` }}>{eveSecurity(value)}</span>;
 }
 
 const CRUMB_ALERT = { camped: "eve.crumbCamped", intel: "eve.crumbIntel", kills: "eve.crumbKills" } as const;
@@ -96,7 +92,7 @@ function RouteCrumbs({ systems, gates }: { systems: EveRouteSystem[]; gates: Eve
       </ol>
       {system ? (
         <p role="tooltip" className={clsx(style.tip, "absolute top-full left-0 z-10 border border-line-strong bg-base-950 px-2 py-1 whitespace-nowrap")}>
-          <Security value={system.security} /> <span className="font-bold text-ink-100">{system.name}</span>
+          <EveSystem name={system.name} security={system.security} bold />
           {system.alert ? (
             <span className={system.alert === "kills" ? "text-warning-400" : "text-danger-400"}>
               {" · "}
