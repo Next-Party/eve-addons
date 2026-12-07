@@ -11,7 +11,7 @@ import { Spinner } from "@shared/ui/Spinner";
 import { EveGateList, gateDangerColor } from "@shared/components/EveGateList";
 import { EveRouteMode, EveRouteStops } from "@shared/components/EveRouteFields";
 import { EveSystem } from "@shared/components/EveSystem";
-import { OverlayShortcutRows } from "@shared/components/OverlayShortcutRows";
+import { AddonShortcutRows } from "@shared/components/AddonShortcutRows";
 
 /** Gate camps e rotas do EVE (ADR 0080): confere a rota e escolhe a vigiada (quem vigia é a página de fundo, RouteWatch). */
 export function EveGatesView() {
@@ -99,7 +99,7 @@ export function EveGatesView() {
           <h2 className="text-base font-semibold text-ink-100">{t("eve.shortcutsTitle")}</h2>
           <p className="text-xs text-ink-500">{t("eve.routeShortcutHint")}</p>
           <div className="max-w-md">
-            <OverlayShortcutRows ids={["route"]} />
+            <AddonShortcutRows />
           </div>
         </section>
         <p className="text-xs text-ink-600">{t("eve.credit")}</p>

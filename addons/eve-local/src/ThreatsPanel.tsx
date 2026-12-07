@@ -1,13 +1,14 @@
 import { PanelBody } from "@shared/components/PanelBody";
 import { useT } from "@shared/i18n";
-import { type EveThreat, scanSummary, THREAT_COLOR, topRoles } from "@shared/lib/eve-threat";
+import { type EveMark, type EveThreat, scanSummary, THREAT_COLOR, topRoles, useEveScanSettings } from "@shared/lib/eve-threat";
 import type { EveLocalResult } from "@shared/lib/eve-watch";
 import { isPreview, usePanelOption, usePanelState } from "@shared/lib/panel";
 import { sendTo } from "@shared/lib/page-messages";
 import { CloseIcon } from "@shared/ui/icons";
 import clsx from "clsx";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { LOCAL_CLOSE, LOCAL_MESSAGE, LOCAL_PIN } from "./local-messages";
+import { nextScanSeconds, ownMarkLevel, toggleMark } from "./panel-marks";
 import style from "./threats-panel.module.css";
 
 /** Linhas por coluna: cabe numa tela de 1080. */
@@ -18,7 +19,17 @@ const LOCAL_TEXT = { idle: "eve.scanNothing", pending: "eve.scanPending", error:
 /** O ícone de reputação do Local para cada ameaça: péssima, ruim e boa (as marcadas como seguras). */
 const STANDING: Partial<Record<EveThreat, "terrible" | "bad" | "good">> = { high: "terrible", medium: "bad", safe: "good" };
 
-/** O painel do ThreatScan sobre o jogo: só as ameaças ou, detalhado, todos com aliança e perigo. Some sozinho. */
+const HEAD_BUTTON = "rounded px-1.5 text-xs font-semibold";
+const HEAD_ON = "bg-brand-500/20 text-brand-300";
+const HEAD_OFF = "text-ink-400 hover:text-ink-100";
+
+/**
+ * O painel do ThreatScan sobre o jogo: só as ameaças ou, detalhado, todos com aliança e perigo. Some sozinho.
+ *
+ * O modo detalhado e o tempo na tela ficam no próprio painel, e não nas opções do cartão: são o mesmo valor da
+ * interface (o store `useEveScanSettings`, guardado no armazenamento do addon), e quem os usa é a página de fundo, que
+ * decide o que mandar e quanto tempo deixar na tela. Uma opção do cartão seria uma cópia guardada pelo motor.
+ */
 export function ThreatsPanel() {
   const t = useT();
   const local = usePanelState<EveLocalResult>(LOCAL_MESSAGE, (sample) => sample.local);
@@ -26,23 +37,49 @@ export function ThreatsPanel() {
   // Opções do painel no cartão do overlay: quantas ameaças no modo compacto (o resto vira um número) e as naves.
   const limit = usePanelOption("limit", 12);
   const roles = usePanelOption("roles", true);
+  // O mesmo store da interface: mudar aqui grava, e a página de fundo e a interface releem na hora.
+  const { marks, seconds, detailed: detailedSetting, change } = useEveScanSettings();
+  const [options, setOptions] = useState(false);
+  const [marking, setMarking] = useState(false);
   if (!local) return null;
   const pilots = local.pilots;
   const { threats, missing } = scanSummary(pilots);
   const detailed = local.detailed;
-  const shown = detailed ? pilots : threats.slice(0, limit);
+  // Marcando, a lista mostra todos: dá para marcar quem ainda não é ameaça.
+  const all = detailed || marking;
+  const shown = all ? pilots : threats.slice(0, limit);
+
+  function mark(name: string, level: EveMark["level"]) {
+    const current = useEveScanSettings.getState();
+    current.change({ marks: toggleMark(current.marks, name, level) });
+  }
+
+  function startMarking() {
+    // Marcando, o resultado não pode sumir no meio: trava na tela (a pessoa destrava no botão ao lado).
+    if (!marking && local?.pinned !== true) sendTo("background", { type: LOCAL_PIN, value: true });
+    setMarking(!marking);
+  }
   const alert = local.alert;
   const count = alert?.count ?? threats.length;
   const columns = Math.max(1, Math.ceil(shown.length / LOCAL_ROWS));
   return (
     <PanelBody label={t("eve.hudLocal")} className={clsx("transition-opacity duration-1000 starting:opacity-0", local.leaving && "opacity-0")}>
       {/* Travar mantém o resultado na tela até fechar; o mouse sobre o painel basta, sem abrir o editor. Na prévia, não. */}
-      <div className={clsx("flex items-center justify-end gap-1", preview && "hidden")}>
+      <div className={clsx("flex items-center gap-1", preview && "hidden")}>
+        <button type="button" aria-expanded={options} onClick={() => setOptions(!options)} className={clsx(HEAD_BUTTON, options ? HEAD_ON : HEAD_OFF)}>
+          {t("eve.scanCardOptions")}
+        </button>
+        {pilots.length > 0 ? (
+          <button type="button" aria-pressed={marking} onClick={startMarking} className={clsx(HEAD_BUTTON, marking ? HEAD_ON : HEAD_OFF)}>
+            {t("eve.scanCardMark")}
+          </button>
+        ) : null}
+        <span className="flex-1" />
         <button
           type="button"
           aria-pressed={local.pinned === true}
           onClick={() => sendTo("background", { type: LOCAL_PIN, value: local.pinned !== true })}
-          className={clsx("rounded px-1.5 text-xs font-semibold", local.pinned ? "bg-brand-500/20 text-brand-300" : "text-ink-400 hover:text-ink-100")}
+          className={clsx(HEAD_BUTTON, local.pinned ? HEAD_ON : HEAD_OFF)}
         >
           {t(local.pinned ? "eve.scanUnpin" : "eve.scanPin")}
         </button>
@@ -50,6 +87,27 @@ export function ThreatsPanel() {
           <CloseIcon size={12} />
         </button>
       </div>
+      {options && !preview ? (
+        // Só cliques: o painel não pede o teclado, e a pessoa continua no jogo.
+        <div className="flex flex-wrap items-center gap-1 border-b border-line pb-1">
+          <button
+            type="button"
+            aria-pressed={detailedSetting}
+            onClick={() => change({ detailed: !detailedSetting })}
+            className={clsx(HEAD_BUTTON, detailedSetting ? HEAD_ON : HEAD_OFF)}
+          >
+            {t("eve.scanDetailed")}
+          </button>
+          <button
+            type="button"
+            aria-label={t("eve.scanCardSecondsLabel", { value: seconds === 0 ? t("eve.scanCardForever") : t("eve.scanCardFor", { count: seconds }) })}
+            onClick={() => change({ seconds: nextScanSeconds(seconds) })}
+            className={clsx(HEAD_BUTTON, HEAD_OFF)}
+          >
+            {t("eve.scanCardSeconds")}: <span className="text-ink-100">{seconds === 0 ? t("eve.scanCardForever") : t("eve.scanCardFor", { count: seconds })}</span>
+          </button>
+        </div>
+      ) : null}
       {alert ? (
         <p className="font-bold text-ink-100">
           {t("eve.reportFrom", { name: alert.from })}
@@ -86,13 +144,43 @@ export function ThreatsPanel() {
                   <span className="w-10 shrink-0 text-right">{pilot.stats ? `${pilot.stats.danger}%` : "—"}</span>
                 </>
               ) : null}
+              {marking && !preview ? <MarkButtons name={pilot.name} level={ownMarkLevel(marks, pilot.name)} onMark={mark} /> : null}
             </li>
           ))}
         </ul>
       ) : null}
       {local.notice ? <p className="font-bold text-ink-100">{t(`eve.${local.notice}`)}</p> : null}
-      {!detailed && count > shown.length ? <p className="text-ink-300">+{count - shown.length}</p> : null}
+      {!all && count > shown.length ? <p className="text-ink-300">+{count - shown.length}</p> : null}
       {missing > 0 ? <p className="text-ink-400">{t("eve.scanMissing", { count: missing })}</p> : null}
     </PanelBody>
+  );
+}
+
+/** Os dois botões de marca de um piloto, como os ícones de reputação do Local: − é ameaça, + é amigo. */
+function MarkButtons({ name, level, onMark }: { name: string; level: EveMark["level"] | null; onMark: (name: string, level: EveMark["level"]) => void }) {
+  const t = useT();
+  return (
+    <span className="flex shrink-0 gap-0.5">
+      <button
+        type="button"
+        aria-pressed={level === "high"}
+        aria-label={t("eve.scanCardMarkThreat", { name })}
+        title={t("eve.scanCardMarkThreat", { name })}
+        onClick={() => onMark(name, "high")}
+        className={clsx("w-4 rounded font-bold", level === "high" ? "bg-danger-500/30 text-danger-400" : "text-ink-400 hover:text-danger-400")}
+      >
+        −
+      </button>
+      <button
+        type="button"
+        aria-pressed={level === "safe"}
+        aria-label={t("eve.scanCardMarkFriend", { name })}
+        title={t("eve.scanCardMarkFriend", { name })}
+        onClick={() => onMark(name, "safe")}
+        className={clsx("w-4 rounded font-bold", level === "safe" ? "bg-brand-500/30 text-brand-300" : "text-ink-400 hover:text-brand-300")}
+      >
+        +
+      </button>
+    </span>
   );
 }

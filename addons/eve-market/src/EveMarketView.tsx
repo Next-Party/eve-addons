@@ -12,6 +12,7 @@ import { Notice } from "@shared/ui/Notice";
 import { Spinner } from "@shared/ui/Spinner";
 import { ToggleRow } from "@shared/ui/ToggleRow";
 import { EveMarketChart } from "./EveMarketChart";
+import { DEFAULT_MARKET_OPTIONS, type EveMarketOptions } from "./eve-market";
 import { type EveItem, EveMarketTree } from "./EveMarketTree";
 
 const MAX_RESULTS = 20;
@@ -26,7 +27,7 @@ const isk = (value: number | null) => (value === null ? "—" : numberFormat({ m
 const amount = (value: number) => numberFormat().format(value);
 
 /** Mercado do EVE (ADR 0080): acha o item pelo nome ou pela categoria e mostra onde comprar. Também abre sobre o jogo. */
-export function EveMarketView() {
+export function EveMarketView({ options = DEFAULT_MARKET_OPTIONS }: { options?: EveMarketOptions }) {
   const t = useT();
   const types = useEveTypes();
   const [search, setSearch] = useState("");
@@ -65,7 +66,7 @@ export function EveMarketView() {
                 ))}
               </ul>
             ) : null}
-            {item ? <ItemPrices key={item.id} item={item} /> : null}
+            {item ? <ItemPrices key={item.id} item={item} options={options} /> : null}
           </div>
         </div>
         <p className="text-xs text-ink-600">{t("eve.credit")}</p>
@@ -78,10 +79,11 @@ const CELL = "py-2 pr-3 text-right";
 const HEAD = "py-2 pr-3 font-semibold";
 const BEST = "font-bold text-success-400";
 
-function ItemPrices({ item }: { item: EveItem }) {
+function ItemPrices({ item, options }: { item: EveItem; options: EveMarketOptions }) {
   const t = useT();
   const market = useEveMarket(item.id);
-  const [everywhere, setEverywhere] = useState(false);
+  // Cada item novo começa como a opção manda; a pessoa ainda liga e desliga na hora.
+  const [everywhere, setEverywhere] = useState(options.everywhere);
   const places = useEveMarketPlaces(everywhere ? item.id : null);
   // Onde comprar mais barato (menor venda) e onde vender mais caro (maior compra).
   const best = useMemo(() => {
@@ -113,8 +115,11 @@ function ItemPrices({ item }: { item: EveItem }) {
               </thead>
               <tbody className="tabular-nums">
                 {market.data.hubs.map((hub) => (
-                  <tr key={hub.hub} className="border-t border-line text-ink-300">
-                    <td className="py-2 pr-3 font-medium text-ink-100">{hub.hub}</td>
+                  <tr key={hub.hub} className={clsx("border-t border-line text-ink-300", hub.hub === options.hub && "bg-brand-500/10")}>
+                    <td className="py-2 pr-3 font-medium text-ink-100">
+                      {hub.hub}
+                      {hub.hub === options.hub ? <span className="ml-2 text-xs font-normal text-brand-300">{t("eve.marketHubHighlighted")}</span> : null}
+                    </td>
                     <td className={clsx(CELL, hub.sell !== null && hub.sell === best.sell && BEST)} title={hub.sell === best.sell ? t("eve.marketBestBuyHere") : undefined}>
                       {isk(hub.sell)}
                     </td>
@@ -128,7 +133,7 @@ function ItemPrices({ item }: { item: EveItem }) {
               </tbody>
             </table>
           </div>
-          <EveMarketChart history={market.data.history} hub={market.data.hubs[0]?.hub ?? ""} />
+          <EveMarketChart history={market.data.history} hub={market.data.hubs[0]?.hub ?? ""} initialPeriod={options.period} />
         </>
       ) : null}
 

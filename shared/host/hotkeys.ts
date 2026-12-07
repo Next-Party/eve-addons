@@ -1,4 +1,5 @@
-import { eveHost, type EveOverlayShortcutsState, type EveOverlayShortcutsStore, type EveRecorderInput, type EveRecorderState, type EveVoiceHotkeysStore, type OverlayShortcut } from "./index";
+import { create } from "zustand";
+import { type EveAddonShortcutsState, eveHost, type EveOverlayShortcutsState, type EveOverlayShortcutsStore, type EveRecorderInput, type EveRecorderState, type EveVoiceHotkeysStore, type OverlayShortcut } from "./index";
 
 export type { OverlayShortcut } from "./index";
 
@@ -23,3 +24,11 @@ export const useOverlayShortcuts: EveOverlayShortcutsStore = Object.assign(
   <Selected>(selector?: (state: EveOverlayShortcutsState) => Selected) => (selector ? eveHost().hotkeys.useOverlayShortcuts(selector) : eveHost().hotkeys.useOverlayShortcuts()),
   { getState: () => eveHost().hotkeys.useOverlayShortcuts.getState() },
 ) as EveOverlayShortcutsStore;
+
+const NO_ADDON_SHORTCUTS = create<EveAddonShortcutsState>(() => ({ supported: false, keys: {}, defaults: {}, assign: () => undefined }));
+
+/** Os atalhos do manifesto guardados por quem hospeda; o host que ainda não tem responde "sem lugar" (`supported` falso). */
+export function useAddonShortcuts<Selected>(selector: (state: EveAddonShortcutsState) => Selected): Selected {
+  const store = eveHost().hotkeys.useAddonShortcuts ?? NO_ADDON_SHORTCUTS;
+  return store(selector);
+}

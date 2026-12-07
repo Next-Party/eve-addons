@@ -102,6 +102,26 @@ describe("connectRemote", () => {
     expect(requests().at(-1)).toMatchObject({ name: "shortcuts.stop", data: { id: "route", kind: "route" } });
   });
 
+  it("os atalhos do manifesto: o host novo manda `own`, e trocar grava pelo shortcuts.set com o id", async () => {
+    const { requests } = fakeBridge({
+      ...BASE,
+      "shortcuts.get": () => ({ shortcuts: {}, defaults: {}, own: { clients: "Ctrl+Shift+PageDown", thumbnails: "Ctrl+Alt+KeyY" }, ownDefaults: { clients: "Ctrl+Shift+PageDown", thumbnails: "Ctrl+Alt+KeyT" } }),
+      "shortcuts.set": () => null,
+    });
+    const { host } = await connectRemote({ addon: "eve-clients", role: "interface" });
+    const own = host.hotkeys.useAddonShortcuts!;
+    expect(own.getState()).toMatchObject({ supported: true, keys: { thumbnails: "Ctrl+Alt+KeyY" }, defaults: { thumbnails: "Ctrl+Alt+KeyT" } });
+    own.getState().assign("thumbnails", "Ctrl+Alt+KeyU");
+    expect(own.getState().keys.thumbnails).toBe("Ctrl+Alt+KeyU");
+    expect(requests().at(-1)).toMatchObject({ name: "shortcuts.set", data: { own: "thumbnails", accelerator: "Ctrl+Alt+KeyU" } });
+  });
+
+  it("o host antigo não manda `own`: os atalhos do manifesto ficam sem lugar no host", async () => {
+    fakeBridge({ ...BASE, "shortcuts.get": () => ({ shortcuts: { clients: "Ctrl+Shift+PageDown" }, defaults: {} }) });
+    const { host } = await connectRemote({ addon: "eve-clients", role: "interface" });
+    expect(host.hotkeys.useAddonShortcuts!.getState()).toMatchObject({ supported: false, keys: {} });
+  });
+
   it("fora do app, nada do PC", async () => {
     fakeBridge({ ...BASE, app: () => ({ insideApp: false, version: null, overlay: false }) });
     const { host } = await connectRemote({ addon: "eve-local", role: "background" });

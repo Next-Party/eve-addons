@@ -1,19 +1,19 @@
 import { type PointerEvent, useState } from "react";
 import { useT } from "@shared/i18n";
 import { dateTimeFormat, numberFormat } from "@shared/i18n/intl";
-import { priceChange, priceScale } from "./eve-market";
+import { type EveMarketPeriod, PERIODS, priceChange, priceScale } from "./eve-market";
 import type { EveMarketItem } from "@shared/lib/queries-eve-tools";
 import { Button } from "@shared/ui/Button";
 
-const PERIODS = [30, 90] as const;
 
 const isk = (value: number) => numberFormat({ maximumFractionDigits: value < 1000 ? 2 : 0 }).format(value);
 const day = (date: string) => dateTimeFormat({ day: "2-digit", month: "short", timeZone: "UTC" }).format(new Date(date));
 
 /** O preço médio por dia, na escala em que a mudança aparece, e a quantidade negociada logo abaixo. */
-export function EveMarketChart({ history, hub }: { history: EveMarketItem["history"]; hub: string }) {
+export function EveMarketChart({ history, hub, initialPeriod = 30 }: { history: EveMarketItem["history"]; hub: string; initialPeriod?: EveMarketPeriod }) {
   const t = useT();
-  const [period, setPeriod] = useState<(typeof PERIODS)[number]>(30);
+  // O período começa no padrão do painel (opção do cartão) e a pessoa troca na hora, sem mudar o padrão.
+  const [period, setPeriod] = useState<EveMarketPeriod>(initialPeriod);
   const [hover, setHover] = useState<number | null>(null);
   const days = history.slice(-period);
   if (days.length < 2) return null;

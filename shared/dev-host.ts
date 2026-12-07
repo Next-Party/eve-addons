@@ -5,7 +5,7 @@
 */
 import { createElement } from "react";
 import { create } from "zustand";
-import type { EveHost, EveLocale, EveOverlayShortcutsStore, EveVoiceState, EveVoiceStore, OverlayShortcut } from "./host";
+import type { EveAddonShortcutsState, EveHost, EveLocale, EveOverlayShortcutsStore, EveVoiceState, EveVoiceStore, OverlayShortcut } from "./host";
 import { ApiError } from "./host/api";
 import type { PageIdentity } from "./host/connect";
 import { acceleratorKeys, FALLBACK_SHORTCUTS, formatAccelerator, recorderStep, toElectron } from "./host/keys";
@@ -117,6 +117,17 @@ const useShortcuts = create<Record<OverlayShortcut, string> & { assign: (id: Ove
   assign: (id, accelerator) => set({ [id]: accelerator } as Partial<Record<OverlayShortcut, string>>),
 }));
 
+/**
+ * Os atalhos do manifesto, como o host novo guarda: começam vazios (vale o padrão do manifesto, que a página conhece
+ * pelo build) e a troca fica só nesta aba.
+ */
+const useOwnShortcuts = create<EveAddonShortcutsState>((set, get) => ({
+  supported: true,
+  keys: {},
+  defaults: {},
+  assign: (id, accelerator) => set({ keys: { ...get().keys, [id]: accelerator } }),
+}));
+
 const useVoice = create<EveVoiceState>(() => ({
   target: { channelId: "demo", communityId: null },
   session: { room: { participants: [{ identity: "c", name: "Vex Orlan" }], speakingUserIds: new Set<string>() } },
@@ -196,6 +207,7 @@ export function createDevHost(): EveHost {
       defaultOverlayShortcuts: DEFAULT_SHORTCUTS,
       toElectron,
       useOverlayShortcuts: useShortcuts as unknown as EveOverlayShortcutsStore,
+      useAddonShortcuts: useOwnShortcuts,
     },
     useVoiceConnectionStore: useVoice as unknown as EveVoiceStore,
     useLocale: () => LOCALE,

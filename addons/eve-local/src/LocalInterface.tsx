@@ -1,4 +1,4 @@
-import { OverlayShortcutRows } from "@shared/components/OverlayShortcutRows";
+import { AddonShortcutRows } from "@shared/components/AddonShortcutRows";
 import { useT } from "@shared/i18n";
 import { hasReportShortcut } from "@shared/lib/app-features";
 import type { EveDscanRow } from "@shared/lib/eve-dscan";
@@ -30,7 +30,8 @@ export function LocalInterface() {
             <EveScanSettings />
             <div className="flex max-w-md flex-col gap-2">
               <h2 className="text-base font-semibold text-ink-100">{t("eve.shortcutsTitle")}</h2>
-              <OverlayShortcutRows ids={hasReportShortcut() ? ["scan", "report"] : ["scan"]} />
+              {/* O atalho do aviso à sala pede o app 1.0.12: antes dele, fica de fora. */}
+              <AddonShortcutRows ids={hasReportShortcut() ? undefined : ["scan"]} />
             </div>
           </>
         }

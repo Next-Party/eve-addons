@@ -4,7 +4,7 @@ import { useT } from "@shared/i18n";
 import { useEveClients } from "./eve-clients";
 import { Notice } from "@shared/ui/Notice";
 import { ToggleRow } from "@shared/ui/ToggleRow";
-import { OverlayShortcutRows } from "@shared/components/OverlayShortcutRows";
+import { AddonShortcutRows } from "@shared/components/AddonShortcutRows";
 
 /** As outras contas do EVE em miniatura (ADR 0080): liga, explica e avisa do risco. Quem abre a janela é a página de fundo (ClientsWatch). */
 export function EveClientsView() {
@@ -37,7 +37,7 @@ export function EveClientsView() {
         {inApp ? (
           <div className="flex flex-col gap-2">
             <ToggleRow label={t("eve.clientsToggle")} description={t("eve.clientsToggleDescription")} checked={on} onChange={setOn} />
-            <OverlayShortcutRows ids={["clients"]} />
+            <AddonShortcutRows />
           </div>
         ) : null}
         {inApp && clients ? (
