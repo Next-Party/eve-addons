@@ -21,6 +21,6 @@
       "@shared/*": ["./shared/*"]
     }
   },
-  "include": ["shared", "addons", "scripts", "vite.config.ts", "vitest.config.ts", "eslint.config.js"],
+  "include": ["shared", "addons", "scripts", "vendor", "vite.config.ts", "vitest.config.ts", "eslint.config.js"],
   "exclude": ["**/node_modules", "dist"]
 }

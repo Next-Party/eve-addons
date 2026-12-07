@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* As cores vêm do tema "eve" do overlay; o eve.css daqui só dá nome aos tons que as classes usam. */
+@import "../vendor/overlay-kit/temas/eve/tema.css";
 @import "./theme/eve.css";
 
 @source "../addons";

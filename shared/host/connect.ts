@@ -8,12 +8,37 @@ export interface PageIdentity {
 }
 
 /**
- * A emenda única entre as páginas e quem as hospeda. Em `npm run dev`, liga o host de desenvolvimento, com dados de
- * exemplo. No build, a ponte de verdade (o protocolo com o programa que hospeda) vem do kit do Next-Party/overlay e
- * entra aqui; até lá, a página publicada avisa que precisa ser aberta por ele. O `import.meta.env.DEV` é trocado por
- * `false` no build, e o host de exemplo nem entra no pacote.
+ * As origens de quem pode hospedar estas páginas, separadas por vírgula, no build (`VITE_HOST_ORIGINS`). Sem a
+ * lista, vale a primeira que mandar o `init`. Pela ponte de um app, quem confere é o app.
+ */
+function allowedOrigins(): string[] | undefined {
+  const raw = import.meta.env.VITE_HOST_ORIGINS as string | undefined;
+  const list = raw?.split(",").map((origin) => origin.trim()).filter(Boolean);
+  return list && list.length > 0 ? list : undefined;
+}
+
+/** A página foi aberta por alguém: um iframe, uma janela aberta por outra ou uma janela de app com a ponte. */
+function embedded(): boolean {
+  return window.parent !== window || window.opener !== null || "overlayBridge" in window;
+}
+
+/**
+ * A emenda única entre as páginas e quem as hospeda. Aberta por um host, fala o protocolo do kit do Next-Party/overlay
+ * (`remote.ts`). Aberta sozinha em `npm run dev`, liga o host de exemplo, com dados inventados; o
+ * `import.meta.env.DEV` é trocado por `false` no build, e o host de exemplo nem entra no pacote.
  */
 export async function connectHost(page: PageIdentity): Promise<void> {
+  if (embedded()) {
+    const { connectRemote } = await import("./remote");
+    try {
+      const { host, pages } = await connectRemote(page, allowedOrigins());
+      setEveHost(host);
+      setAddonPages(pages);
+      return;
+    } catch {
+      throw new HostMissingError();
+    }
+  }
   if (import.meta.env.DEV) {
     const dev = await import("../dev-host");
     setEveHost(dev.createDevHost());
@@ -26,7 +51,7 @@ export async function connectHost(page: PageIdentity): Promise<void> {
 /** A página foi aberta fora de um host que fala o protocolo dos addons. */
 export class HostMissingError extends Error {
   constructor() {
-    super("Esta página é de um addon: abra pelo programa que hospeda os addons.");
+    super("Esta página é de um addon: abra pelo programa que abriu o addon.");
     this.name = "HostMissingError";
   }
 }

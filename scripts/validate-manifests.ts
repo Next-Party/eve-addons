@@ -1,10 +1,10 @@
 /*
-  Confere o manifest.json de cada addon: o formato (shared/manifest.ts), que o id é o nome da pasta, que o jogo é o
+  Confere o manifest.json de cada addon: o formato (o validador do kit do overlay, em vendor/overlay-kit), que o id é o nome da pasta, que o jogo é o
   EVE e que cada página citada existe. Rode com: npm run check:manifests
 */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { validateManifest } from "../shared/manifest.ts";
+import { validateManifest } from "../vendor/overlay-kit/src/manifesto.ts";
 
 const addonsDir = resolve(import.meta.dirname, "..", "addons");
 let failed = false;

@@ -58,3 +58,18 @@ export function useFromBackground<T>(type: string, initial: T): T {
   useEffect(() => sendTo("background", { type: HELLO }), []);
   return value;
 }
+
+/**
+ * Publica `value` na chave para os outros addons do EVE a cada mudança (a chave precisa estar em `shares` do
+ * manifesto). `value` precisa ser estável entre desenhos (useMemo).
+ */
+export function useShare(key: string, value: unknown): void {
+  useEffect(() => addonPages().share(key, value), [key, value]);
+}
+
+/** O último valor que outro addon do EVE publicou na chave (precisa estar em `listens`), ou `initial`. */
+export function useShared<T>(key: string, initial: T): T {
+  const [value, setValue] = useState<T>(initial);
+  useEffect(() => addonPages().onShared(key, (next) => setValue(next as T)), [key]);
+  return value;
+}

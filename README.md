@@ -8,7 +8,14 @@ Cada addon entrega:
 - **os painéis do overlay** (se tiver): o que ele mostra sobre o jogo, dentro da janela transparente do motor do overlay ([Next-Party/overlay](https://github.com/Next-Party/overlay)). A moldura, o arrastar, o tamanho e a opacidade são do motor; o addon só desenha o conteúdo;
 - **a página de fundo** (se tiver): sem tela, aberta e escondida enquanto o addon está instalado. É onde ficam os vigias, como ler os logs de chat a cada 2 segundos ou acompanhar uma rota.
 
-Nenhuma página fala direto com o app: tudo passa pelo host (`shared/host`), e cada permissão precisa estar no `manifest.json` do addon.
+Nenhuma página fala direto com o app: tudo passa pelo host (`shared/host`), pelo protocolo do kit do [Next-Party/overlay](https://github.com/Next-Party/overlay), e cada permissão precisa estar no `manifest.json` do addon.
+
+Um addon também pode usar o que outro addon do EVE sabe, só pelo host e só com as chaves declaradas nos dois manifestos (`shares` em quem publica, `listens` em quem ouve):
+
+| Chave | Quem publica | Quem ouve | Para quê |
+| --- | --- | --- | --- |
+| `eve.intel-systems` | `eve-intel` | `eve-gates` | Os sistemas que os canais de intel citaram há pouco: a rota vigiada marca os que estão nela. |
+| `eve.around` | `eve-intel` | `eve-local` | Os vizinhos e a rota adiante: o ThreatScan usa no alcance dos avisos que chegam de outras pessoas. |
 
 ## Os addons e o que cada um pode ler
 
@@ -57,16 +64,19 @@ npm run check    # lint, tipos, testes, manifestos, permissões, cores e build
 
 O `npm run dev` liga um host de exemplo (`shared/dev-host.ts`), com dados inventados, para cada página abrir sozinha. Abra a página de fundo de um addon numa aba e o painel ou a interface em outra: elas se falam como fariam pelo host. Num painel, `?preview=1` mostra o exemplo da prévia. Nada do host de exemplo entra no build.
 
-No build (`npm run build`, em `dist/`), cada addon vira uma pasta com as páginas e o `manifest.json`, e os dados do jogo ficam em `dist/data`. Fora de um host, a página avisa que precisa ser aberta por ele: a ponte de verdade (o protocolo com o programa que hospeda) vem do kit do Next-Party/overlay e entra em `shared/host/connect.ts`.
+No build (`npm run build`, em `dist/`), cada addon vira uma pasta com as páginas e o `manifest.json`, e os dados do jogo ficam em `dist/data`. Aberta por um host (num iframe, numa janela aberta por ele ou numa janela de app com a `overlayBridge`), a página fala o protocolo do kit (`shared/host/remote.ts`); aberta sozinha fora do `npm run dev`, avisa que precisa ser aberta pelo programa que abriu o addon. `VITE_HOST_ORIGINS` (origens separadas por vírgula) no build fixa quem pode hospedar as páginas.
+
+O kit e o tema do EVE vêm do Next-Party/overlay, copiados em `vendor/overlay-kit` e presos a um commit (veja o README de lá). Para trocar de commit: `node scripts/update-overlay-kit.ts <clone-local-do-overlay> <commit>`, o mesmo commit que o programa que hospeda usa.
 
 ## Como o repositório está organizado
 
 - `addons/<id>/`: um addon por pasta, com `manifest.json`, as páginas (`interface.html`, um `.html` por painel e `background.html`) e o código em `src/`;
-- `shared/`: o que mais de um addon usa: o host (`shared/host`), os textos em três idiomas (`shared/i18n`), os componentes (`shared/ui`), as bibliotecas do EVE (`shared/lib`), o tema (`shared/theme`) e o formato do manifesto (`shared/manifest.ts`, provisório até o kit do overlay sair);
+- `shared/`: o que mais de um addon usa: o host (`shared/host`), os textos em três idiomas (`shared/i18n`), os componentes (`shared/ui`), as bibliotecas do EVE (`shared/lib`), e os nomes dos tons da interface (`shared/theme`), tirados do tema do overlay;
 - `server/`: o serviço do EVE, que ainda vai sair do NextParty;
-- `scripts/`: as conferências da CI e o `eve-types.ts`, que gera os dados do jogo em `public/data` a partir do SDE público da CCP (`npm run data`).
+- `scripts/`: as conferências da CI, o `eve-types.ts`, que gera os dados do jogo em `public/data` a partir do SDE público da CCP (`npm run data`), e o `update-overlay-kit.ts`;
+- `vendor/overlay-kit/`: o kit dos addons (manifesto, protocolo, o SDK das páginas) e o tema do EVE do Next-Party/overlay.
 
-Cor escrita só no tema (`shared/theme/eve.css`); o resto usa as variáveis dele.
+Cor escrita só no tema do overlay (`vendor/overlay-kit/temas/eve`); `shared/theme/eve.css` só dá nome aos tons a partir dele, e o resto usa as variáveis.
 
 ## Addon novo entra por PR
 

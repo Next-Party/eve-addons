@@ -1,4 +1,4 @@
-import type { Permission } from "../../shared/manifest.ts";
+import type { Permission } from "../../vendor/overlay-kit/src/permissoes.ts";
 
 /**
  * Como a CI enxerga, no código, o que um addon pede ao app. Toda chegada ao app passa por shared/host/desktop: cada
@@ -19,6 +19,7 @@ export const CAPABILITIES: { pattern: RegExp; permissions: Permission[]; what: s
 export const FORBIDDEN: { pattern: RegExp; why: string }[] = [
   { pattern: /\beveHost\(\)\s*\.\s*desktop\b/, why: "eveHost().desktop direto: use shared/host/desktop" },
   { pattern: /\bwindow\s*\.\s*nextparty/i, why: "a ponte do app direto: use shared/host" },
+  { pattern: /\boverlayBridge\b|\bconnectPanel\b/, why: "a conexão com o host direto: use shared/host" },
   { pattern: /\bipcRenderer\b|\brequire\(\s*["']electron["']\s*\)/, why: "Electron direto: o addon roda como página, sem acesso ao app" },
 ];
 

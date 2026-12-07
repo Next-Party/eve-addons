@@ -21,5 +21,8 @@
   "permissions": [
     "overlay"
   ],
-  "theme": "eve"
+  "theme": "eve",
+  "listens": [
+    "eve.intel-systems"
+  ]
 }

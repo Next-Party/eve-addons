@@ -2,7 +2,8 @@ import { desktopPermission, playNotificationSound } from "@shared/host/notify";
 import { useT } from "@shared/i18n";
 import { useWatchedRoute } from "@shared/lib/eve-route";
 import { type EveRoutePanel, type EveRouteSystem, newIncidents, routeIncidents } from "@shared/lib/eve-watch";
-import { usePublish } from "@shared/lib/page-messages";
+import { usePublish, useShared } from "@shared/lib/page-messages";
+import { INTEL_SYSTEMS_KEY } from "@shared/lib/shared-keys";
 import { type EveRouteInput, useEveRoute } from "@shared/lib/queries-eve";
 import { useEffect, useMemo, useRef } from "react";
 
@@ -17,6 +18,8 @@ export function RouteWatch() {
   const t = useT();
   const watched = useWatchedRoute((state) => state.route);
   const { data } = useEveRoute(watched);
+  // Os sistemas que o addon de intel ouviu citar, se ele estiver instalado: marcam a rota.
+  const cited = useShared<string[]>(INTEL_SYSTEMS_KEY, []);
 
   const known = useRef<{ route: EveRouteInput; incidents: Set<string> } | null>(null);
   useEffect(() => {
@@ -38,6 +41,7 @@ export function RouteWatch() {
   const panel = useMemo((): EveRoutePanel | null => {
     const hops = data?.hops;
     if (!watched || !hops) return null;
+    const intel = Array.isArray(cited) ? cited.filter((system) => hops.some((hop) => hop.system === system)) : [];
     return {
       stops: watched.stops,
       jumps: hops.length - 1,
@@ -46,10 +50,11 @@ export function RouteWatch() {
       systems: hops.map((hop): EveRouteSystem => ({
         name: hop.system,
         security: hop.security,
-        alert: hop.gates.some((gate) => gate.camped) ? "camped" : hop.gates.length > 0 ? "kills" : null,
+        alert: hop.gates.some((gate) => gate.camped) ? "camped" : intel.includes(hop.system) ? "intel" : hop.gates.length > 0 ? "kills" : null,
       })),
+      intel,
     };
-  }, [watched, data]);
+  }, [watched, data, cited]);
   usePublish(ROUTE_MESSAGE, panel, ["panels"]);
 
   return null;

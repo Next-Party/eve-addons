@@ -5,9 +5,10 @@
 */
 import { createElement } from "react";
 import { create } from "zustand";
-import type { EveHost, EveLocale, EveOverlayShortcutsStore, EveRecorderInput, EveRecorderResult, EveRecorderState, EveVoiceState, EveVoiceStore, OverlayShortcut } from "./host";
+import type { EveHost, EveLocale, EveOverlayShortcutsStore, EveVoiceState, EveVoiceStore, OverlayShortcut } from "./host";
 import { ApiError } from "./host/api";
 import type { PageIdentity } from "./host/connect";
+import { acceleratorKeys, FALLBACK_SHORTCUTS, formatAccelerator, recorderStep, toElectron } from "./host/keys";
 import { type AddonPages, isFor, type PageTarget } from "./host/pages";
 
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
@@ -109,28 +110,7 @@ function answer<T>(path: string): Promise<T> {
 const LOCALES: readonly EveLocale[] = ["pt-BR", "en", "es"];
 const LOCALE: EveLocale = LOCALES.find((locale) => locale === new URLSearchParams(window.location.search).get("lang")) ?? "pt-BR";
 
-const DEFAULT_SHORTCUTS: Record<OverlayShortcut, string> = {
-  edit: "Ctrl+Shift+O",
-  hide: "Ctrl+Shift+H",
-  clients: "Alt+Q",
-  scan: "Alt+S",
-  report: "Alt+R",
-  market: "Alt+M",
-  help: "Alt+1",
-  suspect: "Alt+2",
-};
-
-const MODIFIERS: Record<string, string> = { ControlLeft: "Ctrl", ControlRight: "Ctrl", AltLeft: "Alt", AltRight: "Alt", ShiftLeft: "Shift", ShiftRight: "Shift", MetaLeft: "Meta", MetaRight: "Meta" };
-
-/** Um gravador simples: a tecla com os modificadores apertados; Esc desiste, Backspace volta ao padrão. */
-function recorderStep(state: EveRecorderState, input: EveRecorderInput): EveRecorderResult {
-  if (input.type === "keyup" || input.repeat || MODIFIERS[input.code]) return { state, outcome: { type: "ignore" }, preventDefault: input.type === "keydown" };
-  if (input.code === "Escape") return { state, outcome: { type: "cancel" }, preventDefault: true };
-  if (input.code === "Backspace") return { state, outcome: { type: "clear" }, preventDefault: true };
-  const key = input.code.replace(/^Key|^Digit/, "");
-  const accelerator = [input.ctrlKey && "Ctrl", input.altKey && "Alt", input.shiftKey && "Shift", input.metaKey && "Meta", key].filter(Boolean).join("+");
-  return { state, outcome: { type: "commit", accelerator }, preventDefault: true };
-}
+const DEFAULT_SHORTCUTS = FALLBACK_SHORTCUTS;
 
 const useShortcuts = create<Record<OverlayShortcut, string> & { assign: (id: OverlayShortcut, accelerator: string) => void }>((set) => ({
   ...DEFAULT_SHORTCUTS,
@@ -204,12 +184,12 @@ export function createDevHost(): EveHost {
       connectsOnlyInBrowser: () => false,
     },
     hotkeys: {
-      acceleratorKeys: (accelerator) => accelerator.split("+").filter(Boolean),
-      formatAccelerator: (accelerator) => accelerator,
+      acceleratorKeys,
+      formatAccelerator,
       recorderStep,
       useVoiceHotkeysStore: (selector) => selector({ setRecording: () => undefined }),
       defaultOverlayShortcuts: DEFAULT_SHORTCUTS,
-      toElectron: (accelerator) => accelerator,
+      toElectron,
       useOverlayShortcuts: useShortcuts as unknown as EveOverlayShortcutsStore,
     },
     useVoiceConnectionStore: useVoice as unknown as EveVoiceStore,
@@ -220,9 +200,13 @@ export function createDevHost(): EveHost {
   };
 }
 
-/** As páginas do mesmo addon, abertas em abas do navegador, se falam por um BroadcastChannel. */
+/**
+ * As páginas do mesmo addon, abertas em abas do navegador, se falam por um BroadcastChannel. As partilhas entre
+ * addons vão por outro, sem conferir o manifesto: quem confere é o host de verdade.
+ */
 export function createDevPages(page: PageIdentity): AddonPages {
   const channel = new BroadcastChannel(`eve-addons-dev:${page.addon}`);
+  const shared = new BroadcastChannel("eve-addons-dev:shared");
   const self = { role: page.role, panel: page.panel ?? null };
   return {
     addon: page.addon,
@@ -234,6 +218,14 @@ export function createDevPages(page: PageIdentity): AddonPages {
       };
       channel.addEventListener("message", receive);
       return () => channel.removeEventListener("message", receive);
+    },
+    share: (key, value) => shared.postMessage({ key, value }),
+    onShared: (key, handler) => {
+      const receive = (event: MessageEvent<{ key: string; value: unknown }>) => {
+        if (event.data?.key === key) handler(event.data.value);
+      };
+      shared.addEventListener("message", receive);
+      return () => shared.removeEventListener("message", receive);
     },
   };
 }

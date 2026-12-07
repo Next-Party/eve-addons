@@ -33,6 +33,8 @@ export interface EveRoutePanel {
   gates: EveGateActivity[];
   /** Cada sistema da rota, na ordem, para a barra de quadrados (a do jogo, pintada pelos alertas). */
   systems: EveRouteSystem[];
+  /** Os sistemas da rota que os canais de intel citaram há pouco (do addon de intel, pelo host). */
+  intel: string[];
 }
 
 /** Um aviso de intel como o painel dele mostra. */

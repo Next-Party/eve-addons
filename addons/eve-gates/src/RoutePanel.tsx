@@ -26,9 +26,10 @@ export function RoutePanel() {
       {!route.live ? <p className="text-warning-400">{t("eve.notLive")}</p> : null}
       {threats ? (
         <p className={clsx("font-bold", camped ? "text-danger-400" : "text-warning-400")}>{t("eve.routeCamped", { count: route.jumps, systems: threats })}</p>
-      ) : route.live ? (
+      ) : route.live && route.intel.length === 0 ? (
         <p>{t("eve.routeClear", { count: route.jumps })}</p>
       ) : null}
+      {route.intel.length > 0 ? <p className="font-bold text-danger-400">Intel: {route.intel.join(", ")}</p> : null}
       {route.gates.map((gate, index) => (
         <p key={index} className={gate.camped ? "text-danger-400" : "text-warning-400"}>
           <Security value={gate.security} /> <span className="text-ink-100">{gate.system}</span> → {gate.to}: {gate.kills} · {minutesSince(gate.lastKillAt, now)} min

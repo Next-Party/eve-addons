@@ -18,6 +18,10 @@ export interface AddonPages {
   send(to: PageTarget, data: unknown): void;
   /** Recebe o que as outras páginas do mesmo addon mandaram para esta; devolve a função que desliga. */
   on(handler: (data: unknown) => void): () => void;
+  /** Publica na chave para os outros addons do EVE (a chave precisa estar em `shares` do manifesto). */
+  share(key: string, value: unknown): void;
+  /** Recebe o que outro addon do EVE publica na chave (precisa estar em `listens`); devolve a função que desliga. */
+  onShared(key: string, handler: (value: unknown) => void): () => void;
 }
 
 let current: AddonPages | null = null;

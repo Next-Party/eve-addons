@@ -5,7 +5,7 @@
 */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
-import { validateManifest } from "../shared/manifest.ts";
+import { validateManifest } from "../vendor/overlay-kit/src/manifesto.ts";
 import { comparePermissions, type Source } from "./lib/permission-rules.ts";
 
 const root = resolve(import.meta.dirname, "..");

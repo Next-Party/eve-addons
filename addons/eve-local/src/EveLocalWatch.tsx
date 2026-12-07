@@ -6,18 +6,20 @@ import { playNotificationSound } from "@shared/host/notify";
 import { type AddonMessageEvent, type EveAlertEvent, realtime, RealtimeEvent } from "@shared/host/realtime";
 import { userIdFromIdentity, useVoiceConnectionStore } from "@shared/host/voice";
 import { countShips, parseDscan } from "@shared/lib/eve-dscan";
-import { alertAround, inAlertRange, useEveIntel } from "@shared/lib/eve-intel";
+import { alertAround, type EveAround, inAlertRange, useEveIntel } from "@shared/lib/eve-intel";
 import { encodeScanAlert, readScanAlert, SCAN_ALERT_ID } from "./eve-scan-alert";
 import { useRecordScan } from "./eve-scan-history";
 import { copiedPilots, rankPilots, scanSummary, useEveLocalNames, useEveScanSettings } from "@shared/lib/eve-threat";
 import type { EveLocalResult } from "@shared/lib/eve-watch";
-import { usePublish } from "@shared/lib/page-messages";
+import { usePublish, useShared } from "@shared/lib/page-messages";
+import { AROUND_KEY } from "@shared/lib/shared-keys";
 import { useEveLocal, useEveMarks } from "@shared/lib/queries-eve";
 import { useEveShips } from "@shared/lib/queries-eve-tools";
 import { alertTargets } from "@shared/components/use-fleet-alert";
 import { LOCAL_MESSAGE, SCAN_MESSAGE } from "./local-messages";
 
 const CLEAR_SECONDS = 5;
+const EMPTY_AROUND: EveAround = { nearby: [], ahead: [] };
 /** Com o painel ligado até a próxima análise, o aviso de outra pessoa ainda some. */
 const ALERT_SECONDS = 20;
 /** A transição do HUD (`duration-1000`). */
@@ -43,6 +45,12 @@ export function EveLocalWatch() {
   const [press, setPress] = useState<{ copied: boolean } | null>(null);
 
   const [notice, setNotice] = useState<EveLocalResult["notice"]>(null);
+
+  // Onde a pessoa está, do addon de intel pelo host: sem ele instalado, o alcance não filtra (inAlertRange).
+  const around = useShared<EveAround>(AROUND_KEY, EMPTY_AROUND);
+  useEffect(() => {
+    alertAround.current = around;
+  }, [around]);
 
   /** O aviso de outra pessoa da sala: fica na frente da análise daqui até sumir ou a pessoa usar um atalho. */
   const [alert, setAlert] = useState<EveLocalResult | null>(null);

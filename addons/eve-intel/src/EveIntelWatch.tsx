@@ -8,7 +8,8 @@ import { type EveAlertEvent, realtime, RealtimeEvent } from "@shared/host/realti
 import { useT } from "@shared/i18n";
 import { alertAround, type EveIntelReport, type EveNearbySystem, inAlertRange, readIntel, routeAhead, useEveIntel } from "@shared/lib/eve-intel";
 import { useWatchedRoute } from "@shared/lib/eve-route";
-import { usePublish } from "@shared/lib/page-messages";
+import { usePublish, useShare } from "@shared/lib/page-messages";
+import { AROUND_KEY, INTEL_SYSTEMS_KEY } from "@shared/lib/shared-keys";
 import { useEveNearby, useEveRoute } from "@shared/lib/queries-eve";
 import { FLEET_ALERTS, NoTargetsError, useFleetAlert } from "@shared/components/use-fleet-alert";
 
@@ -126,6 +127,13 @@ export function EveIntelWatch() {
   const reports = useEveIntel((state) => state.reports);
   const live = useMemo((): IntelLive => ({ found, available, system: current, reports }), [found, available, current, reports]);
   usePublish(INTEL_MESSAGE, live, ["panels", "interface"]);
+
+  // Para os outros addons do EVE, pelo host: os sistemas que o intel citou (a rota do eve-gates marca) e onde a pessoa
+  // está (o ThreatScan usa no alcance dos avisos). Os avisos da própria nave ("EVE") não são intel.
+  const intelSystems = useMemo(() => [...new Set(reports.filter((report) => report.speaker !== "EVE").map((report) => report.system))], [reports]);
+  useShare(INTEL_SYSTEMS_KEY, intelSystems);
+  const around = useMemo(() => ({ nearby: nearby ?? [], ahead: routeAhead(hops ?? [], system) }), [nearby, hops, system]);
+  useShare(AROUND_KEY, around);
 
   return null;
 }

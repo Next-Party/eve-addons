@@ -1,33 +1,11 @@
-/*
-  O formato do manifesto de um addon e a conferência dele. PROVISÓRIO: espelha o kit do Next-Party/overlay
-  (packages/kit), que ainda não foi publicado; quando ele sair, este arquivo é trocado pelo import do kit.
-  Não importa nada: os scripts da CI o leem direto no Node.
-*/
-
-/** O que um addon pode pedir ao app. A lista é fechada: o app nega o que não está no manifesto. */
-export const PERMISSIONS = {
-  "game.chatLogs": "Lê os logs de chat que o próprio jogo grava no PC, só dos canais que a pessoa escolheu.",
-  "game.gameLogs": "Lê o log que o próprio jogo grava no PC (ataque à nave, asteroide esgotado).",
-  "clipboard.onShortcut": "Lê a área de transferência só quando a pessoa aperta o atalho do addon.",
-  "game.windows": "Lista as janelas do jogo, mostra miniaturas e traz para a frente a que a pessoa escolher.",
-  shortcuts: "Recebe os atalhos de teclado do addon: o app lê a tecla e avisa o addon. Nunca manda tecla.",
-  overlay: "Põe os painéis do addon na janela transparente por cima do jogo, sem recortar nem ler a tela dele.",
-} as const;
-
-export type Permission = keyof typeof PERMISSIONS;
-
-export const PERMISSION_NAMES = Object.keys(PERMISSIONS) as Permission[];
-
-export function isPermission(value: unknown): value is Permission {
-  return typeof value === "string" && Object.hasOwn(PERMISSIONS, value);
-}
+import { isPermission, type Permission } from "./permissoes.ts";
 
 /** Um painel que o addon põe sobre o jogo. */
 export interface ManifestPanel {
   /** Único dentro do addon, em kebab-case. */
   id: string;
   name: string;
-  /** A página do painel, relativa ao manifesto. */
+  /** A página do painel, absoluta (https) ou relativa ao manifesto. Abre num iframe isolado do motor. */
   url: string;
   /** Largura em px no tamanho 100%. */
   width: number;
@@ -35,40 +13,64 @@ export interface ManifestPanel {
   position: { x: number; y: number };
 }
 
+/** O manifesto de um addon. Formato documentado em docs/manifesto.md e em manifesto.schema.json. */
 export interface Manifest {
   id: string;
   name: string;
-  /** O jogo, em kebab-case ("eve-online"). */
+  /** O jogo, em kebab-case (ex.: "eve-online"). */
   game: string;
   description: string;
   version: string;
-  /** A página própria do addon (configuração, relatórios, histórico). Quem hospeda escolhe como exibir. */
+  /** A página própria do addon, com tudo o que ele mostra fora do jogo. Quem hospeda escolhe como exibir. */
   interface: string;
   panels: ManifestPanel[];
-  /** A página sem tela que o host mantém aberta e escondida enquanto o addon está instalado: onde ficam os vigias. */
+  /**
+   * A página de fundo, sem tela, que o host mantém aberta e escondida enquanto o addon está instalado. É onde ficam os
+   * vigias (ler um log a cada poucos segundos, acompanhar uma rota). Usa o mesmo SDK do painel.
+   */
   background?: string;
   permissions: Permission[];
-  /** O tema padrão, pelo id da pasta de temas do overlay. */
+  /** O tema padrão do addon, pelo id da pasta em temas/. A pessoa pode trocar. */
   theme?: string;
+  /**
+   * As chaves que este addon publica para os outros addons do mesmo jogo (ex.: "eve.intel-systems"). Sem a chave aqui,
+   * o host recusa a publicação: quem instala vê o que sai de um addon para outro.
+   */
+  shares?: string[];
+  /** As chaves de outros addons do mesmo jogo que este addon quer receber. Sem a chave aqui, nada chega. */
+  listens?: string[];
 }
 
 export type Validation<T> = { ok: true; value: T } | { ok: false; errors: string[] };
 
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const SEMVER = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
-const MANIFEST_KEYS = ["id", "name", "game", "description", "version", "interface", "panels", "background", "permissions", "theme"];
+const MANIFEST_KEYS = ["id", "name", "game", "description", "version", "interface", "panels", "background", "permissions", "theme", "shares", "listens"];
+/** Chave de partilha: minúsculas e números, em partes separadas por ponto ou hífen ("eve.intel-systems"). */
+const SHARE_KEY = /^[a-z0-9]+([.-][a-z0-9]+)*$/;
+
+/** Chaves demais numa lista viram um canal aberto entre addons. */
+export const MAX_SHARE_KEYS = 32;
 const PANEL_KEYS = ["id", "name", "url", "width", "position"];
 
-/** Nomes das outras páginas do addon nas mensagens: nenhum painel pode usar. */
-export const RESERVED_PANEL_IDS = ["background", "interface", "panels"];
+/** Nomes das outras páginas do addon nas mensagens (`to`): nenhum painel pode usar. */
+export const RESERVED_PANEL_IDS = ["background", "interface"];
 
+/** Painéis demais num addon só viram uma tela cheia de iframes. */
 export const MAX_PANELS = 16;
+
+export function isShareKey(value: unknown): value is string {
+  return typeof value === "string" && value.length <= 64 && SHARE_KEY.test(value);
+}
 
 export function isKebab(value: unknown, max = 64): value is string {
   return typeof value === "string" && value.length <= max && KEBAB.test(value);
 }
 
-/** https, http só na própria máquina ou caminho relativo; nada de javascript:, data: nem //outro-host. */
+/**
+ * Endereço que o manifesto pode apontar: https, http só na própria máquina (para desenvolver) ou caminho relativo ao
+ * manifesto. Fora isso (javascript:, data:, //outro-host) daria ao addon um jeito de rodar fora da origem dele.
+ */
 export function isAddonUrl(value: unknown): value is string {
   if (typeof value !== "string" || value.length === 0 || value.length > 2048) return false;
   if (/^[a-z][a-z0-9+.-]*:/i.test(value)) {
@@ -82,13 +84,25 @@ export function isAddonUrl(value: unknown): value is string {
     if (url.protocol === "https:") return true;
     return url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
   }
+  // Relativo: nada de "//host" nem barra invertida, que alguns navegadores leem como "/".
   return !value.startsWith("//") && !value.includes("\\") && !/\s/.test(value);
 }
 
-const text = (value: unknown, max: number): value is string => typeof value === "string" && value.trim().length > 0 && value.length <= max;
-const fraction = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
-const pixels = (value: unknown, min: number, max: number): value is number => typeof value === "number" && Number.isInteger(value) && value >= min && value <= max;
-const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+function text(value: unknown, max: number): value is string {
+  return typeof value === "string" && value.trim().length > 0 && value.length <= max;
+}
+
+function fraction(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
+}
+
+function pixels(value: unknown, min: number, max: number): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= min && value <= max;
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
 function unknownKeys(value: Record<string, unknown>, allowed: string[], path: string, errors: string[]): void {
   for (const key of Object.keys(value)) if (!allowed.includes(key)) errors.push(`${path}${key}: campo desconhecido`);
@@ -102,13 +116,16 @@ function validatePanel(value: unknown, index: number, errors: string[]): void {
   }
   unknownKeys(value, PANEL_KEYS, path, errors);
   if (!isKebab(value.id)) errors.push(`${path}id: kebab-case, até 64 letras`);
-  else if (RESERVED_PANEL_IDS.includes(value.id)) errors.push(`${path}id: "${value.id}" é reservado`);
+  else if (RESERVED_PANEL_IDS.includes(value.id)) errors.push(`${path}id: "${value.id}" é reservado para as páginas do addon`);
   if (!text(value.name, 60)) errors.push(`${path}name: texto de 1 a 60 letras`);
   if (!isAddonUrl(value.url)) errors.push(`${path}url: https, http local ou caminho relativo`);
   if (!pixels(value.width, 40, 2000)) errors.push(`${path}width: inteiro de 40 a 2000`);
   const position = value.position;
-  if (!isObject(position) || !fraction(position.x) || !fraction(position.y)) errors.push(`${path}position: { x, y } entre 0 e 1`);
-  else unknownKeys(position, ["x", "y"], `${path}position.`, errors);
+  if (!isObject(position) || !fraction(position.x) || !fraction(position.y)) {
+    errors.push(`${path}position: { x, y } entre 0 e 1`);
+  } else {
+    unknownKeys(position, ["x", "y"], `${path}position.`, errors);
+  }
 }
 
 /** Confere o manifesto inteiro; as mensagens dizem o campo e o que faltou, para a revisão do PR. */
@@ -124,6 +141,20 @@ export function validateManifest(value: unknown): Validation<Manifest> {
   if (!isAddonUrl(value.interface)) errors.push("interface: https, http local ou caminho relativo");
   if (value.background !== undefined && !isAddonUrl(value.background)) errors.push("background: https, http local ou caminho relativo");
   if (value.theme !== undefined && !isKebab(value.theme)) errors.push("theme: o id de um tema, em kebab-case");
+
+  for (const field of ["shares", "listens"] as const) {
+    const keys = value[field];
+    if (keys === undefined) continue;
+    if (!Array.isArray(keys)) {
+      errors.push(`${field}: uma lista de chaves`);
+      continue;
+    }
+    if (keys.length > MAX_SHARE_KEYS) errors.push(`${field}: no máximo ${MAX_SHARE_KEYS}`);
+    keys.forEach((key, index) => {
+      if (!isShareKey(key)) errors.push(`${field}[${index}]: minúsculas e números, separados por ponto ou hífen`);
+    });
+    if (new Set(keys).size !== keys.length) errors.push(`${field}: repetida`);
+  }
 
   const permissions = value.permissions;
   if (!Array.isArray(permissions)) {
@@ -144,7 +175,9 @@ export function validateManifest(value: unknown): Validation<Manifest> {
     const ids = panels.map((panel: unknown) => (isObject(panel) ? panel.id : undefined));
     if (new Set(ids).size !== ids.length) errors.push("panels: id repetido");
     // Painel sobre o jogo é justamente a permissão "overlay": quem não a pede não põe nada lá.
-    if (panels.length > 0 && Array.isArray(permissions) && !permissions.includes("overlay")) errors.push('permissions: quem tem painéis precisa pedir "overlay"');
+    if (panels.length > 0 && Array.isArray(permissions) && !permissions.includes("overlay")) {
+      errors.push('permissions: quem tem painéis precisa pedir "overlay"');
+    }
   }
 
   return errors.length > 0 ? { ok: false, errors } : { ok: true, value: value as unknown as Manifest };

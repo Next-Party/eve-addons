@@ -3,7 +3,7 @@
   A página de fundo, aberta numa aba, alimenta os painéis e a interface abertos em outras abas do mesmo addon.
 */
 import "@shared/styles.css";
-import type { Manifest } from "@shared/manifest";
+import type { Manifest } from "../vendor/overlay-kit/src/manifesto.ts";
 import { createRoot } from "react-dom/client";
 
 const manifests = Object.values(import.meta.glob<Manifest>("./*/manifest.json", { eager: true, import: "default" })).sort((a, b) => a.id.localeCompare(b.id));
