@@ -288,6 +288,8 @@ export async function connectRemote(page: PageIdentity, allowedOrigins?: string[
     addon: page.addon,
     role: page.role,
     panel: page.panel ?? null,
+    // O motor diz no `init` se esta é a cópia da prévia (não dá para mudar depois: a prévia é outro quadro).
+    preview: panel.state?.preview === true,
     send: (to, data) => panel.send(data, to),
     on(handler) {
       pageListeners.add(handler);

@@ -1,14 +1,20 @@
 import { useMemo } from "react";
+import { addonPages } from "../host/pages";
 import { useFromBackground } from "./page-messages";
 import { eveSampleState } from "./panel-sample";
 import type { EvePanelSample } from "./eve-watch";
 
 /**
- * O painel aberto como prévia (`?preview=1`): o editor do overlay mostra como ele fica, sem dados de verdade. Quando o
- * kit do overlay sair, o estado do painel (editando, prévia) vem dele.
+ * O painel aberto como prévia: a cópia do cartão de opções do overlay (o motor avisa pelo kit) ou, no desenvolvimento,
+ * o endereço com `?preview=1`. Mostra o exemplo, sem dados de verdade.
  */
 export function isPreview(): boolean {
-  return new URLSearchParams(window.location.search).has("preview");
+  if (new URLSearchParams(window.location.search).has("preview")) return true;
+  try {
+    return addonPages().preview;
+  } catch {
+    return false;
+  }
 }
 
 /** O que o painel mostra: o que a página de fundo publicou com esse tipo ou, na prévia, o exemplo. */

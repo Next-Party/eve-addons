@@ -15,6 +15,8 @@ export interface AddonPages {
   readonly role: PageRole;
   /** O id do painel, quando a página é um painel. */
   readonly panel: string | null;
+  /** A cópia da prévia do cartão de opções do overlay: o motor avisa no `init`, e o painel mostra o exemplo. */
+  readonly preview: boolean;
   send(to: PageTarget, data: unknown): void;
   /** Recebe o que as outras páginas do mesmo addon mandaram para esta; devolve a função que desliga. */
   on(handler: (data: unknown) => void): () => void;

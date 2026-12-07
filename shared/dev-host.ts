@@ -211,6 +211,8 @@ export function createDevPages(page: PageIdentity): AddonPages {
   return {
     addon: page.addon,
     ...self,
+    // No desenvolvimento, a prévia é o `?preview=1` do endereço (`isPreview`).
+    preview: false,
     send: (to: PageTarget, data: unknown) => channel.postMessage({ to, data }),
     on: (handler) => {
       const receive = (event: MessageEvent<{ to: PageTarget; data: unknown }>) => {

@@ -14,6 +14,12 @@ import { type EveItem, EveMarketTree } from "./EveMarketTree";
 
 const MAX_RESULTS = 20;
 
+/** O ícone do item no servidor de imagens do EVE: blueprint e fórmula têm o deles (o `icon` responde 400). */
+function typeIcon(id: number, name: string): string {
+  const variation = /\b(Blueprint|Formula)\b/.test(name) ? "bp" : "icon";
+  return `https://images.evetech.net/types/${id}/${variation}?size=32`;
+}
+
 const isk = (value: number | null) => (value === null ? "—" : numberFormat({ minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value));
 const amount = (value: number) => numberFormat().format(value);
 
@@ -38,6 +44,7 @@ export function EveMarketView() {
           <EveMarketTree selected={item?.id ?? null} onPick={setItem} />
           <div className="flex min-w-0 flex-col gap-6">
             <Input label={t("eve.marketSearch")} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="PLEX" maxLength={80} />
+            {term.length >= 2 && types.isPending ? <Spinner size={16} label={t("eve.marketSearch")} /> : null}
             {term.length >= 2 && types.isSuccess && results.length === 0 ? <p className="text-sm text-ink-400">{t("eve.marketNone")}</p> : null}
             {results.length > 0 ? (
               <ul className="flex flex-wrap gap-2">
@@ -49,7 +56,7 @@ export function EveMarketView() {
                       onClick={() => setItem({ id, name })}
                       className="flex items-center gap-2 rounded-lg border border-line-strong bg-base-850 px-2 py-1 text-sm text-ink-200 hover:bg-base-800 aria-pressed:border-brand-500"
                     >
-                      <Avatar name={name} src={`https://images.evetech.net/types/${id}/icon?size=32`} id={String(id)} size={20} shape="square" />
+                      <Avatar name={name} src={typeIcon(id, name)} id={String(id)} size={20} shape="square" />
                       {name}
                     </button>
                   </li>

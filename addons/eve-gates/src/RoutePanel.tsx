@@ -29,10 +29,11 @@ export function RoutePanel() {
       ) : route.live && route.intel.length === 0 ? (
         <p>{t("eve.routeClear", { count: route.jumps })}</p>
       ) : null}
-      {route.intel.length > 0 ? <p className="font-bold text-danger-400">Intel: {route.intel.join(", ")}</p> : null}
+      {route.intel.length > 0 ? <p className="font-bold text-danger-400">{t("eve.routeIntel", { systems: route.intel.join(", ") })}</p> : null}
       {route.gates.map((gate, index) => (
         <p key={index} className={gate.camped ? "text-danger-400" : "text-warning-400"}>
-          <Security value={gate.security} /> <span className="text-ink-100">{gate.system}</span> → {gate.to}: {gate.kills} · {minutesSince(gate.lastKillAt, now)} min
+          <Security value={gate.security} /> <span className="text-ink-100">{gate.system}</span> → {gate.to} · {t("eve.routeKills", { count: gate.kills })} ·{" "}
+          {t("eve.intelAge", { minutes: minutesSince(gate.lastKillAt, now) })}
         </p>
       ))}
     </PanelBody>
@@ -74,7 +75,7 @@ function RouteCrumbs({ systems, gates }: { systems: EveRouteSystem[]; gates: Eve
             <span className={system.alert === "kills" ? "text-warning-400" : "text-danger-400"}>
               {" · "}
               {t(CRUMB_ALERT[system.alert])}
-              {gate ? ` → ${gate.to}: ${gate.kills}` : ""}
+              {gate ? ` → ${gate.to} · ${t("eve.routeKills", { count: gate.kills })}` : ""}
             </span>
           ) : null}
         </p>

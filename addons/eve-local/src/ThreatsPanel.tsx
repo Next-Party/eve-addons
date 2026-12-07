@@ -81,7 +81,7 @@ export function ThreatsPanel() {
               {detailed ? (
                 <>
                   <span className="w-28 shrink-0 truncate font-normal text-ink-400">{pilot.alliance ?? pilot.corporation}</span>
-                  <span className="w-8 shrink-0 text-right">{pilot.stats?.danger ?? "—"}</span>
+                  <span className="w-10 shrink-0 text-right">{pilot.stats ? `${pilot.stats.danger}%` : "—"}</span>
                 </>
               ) : null}
             </li>
