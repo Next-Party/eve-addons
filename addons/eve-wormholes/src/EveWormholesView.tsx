@@ -4,7 +4,7 @@ import { ApiError } from "@shared/host/api";
 import { useVoiceConnectionStore } from "@shared/host/voice";
 import { useT } from "@shared/i18n";
 import { numberFormat } from "@shared/i18n/intl";
-import { buildChains, type EveMapNode } from "./eve-map";
+import { buildChains, type EveMapNode, mapAddition, nextMass } from "./eve-map";
 import { findWormhole } from "./eve-wormholes";
 import { formatRelativeTime } from "@shared/lib/format";
 import { type EveMapLink, type EveScoutHole, useChangeEveMap, useEveMap, useEveScout } from "@shared/lib/queries-eve-tools";
@@ -132,8 +132,7 @@ function RoomMap({ channelId }: { channelId: string }) {
 
   function add(event: FormEvent) {
     event.preventDefault();
-    // Sem destino digitado, vale a classe que o código diz.
-    change.mutate({ kind: "add", ...form, to: form.to.trim() || kind?.[0] || "", hours: kind?.[1] ?? null }, { onSuccess: () => setForm({ from: form.from, signature: "", type: "", to: "" }) });
+    change.mutate(mapAddition(form), { onSuccess: () => setForm({ from: form.from, signature: "", type: "", to: "" }) });
   }
 
   return (
@@ -188,7 +187,7 @@ function Hole({ link, onChange }: { link: EveMapLink; onChange: ReturnType<typeo
       <button
         type="button"
         title={t("eve.massChange")}
-        onClick={() => onChange({ kind: "update", id: link.id, mass: (link.mass + 1) % 3 })}
+        onClick={() => onChange({ kind: "update", id: link.id, mass: nextMass(link.mass) })}
         className={link.mass === 2 ? "font-semibold text-danger-400 hover:underline" : link.mass === 1 ? "text-accent-300 hover:underline" : "hover:underline"}
       >
         {t(MASS[link.mass] ?? MASS[0])}

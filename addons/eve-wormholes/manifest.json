@@ -2,10 +2,58 @@
   "id": "eve-wormholes",
   "name": "EVE: wormholes e mapa",
   "game": "eve-online",
-  "description": "Um mapa dos wormholes que a sua sala de voz encontrou, e para onde cada código leva.",
+  "description": "Um mapa dos wormholes que a sua sala de voz encontrou, e para onde cada código leva; pelo atalho, anota um wormhole sobre o jogo.",
   "version": "1.0.0",
   "interface": "interface.html",
-  "panels": [],
-  "permissions": [],
-  "theme": "eve"
+  "panels": [
+    {
+      "id": "map",
+      "name": "Wormholes",
+      "url": "map.html",
+      "width": 300,
+      "position": {
+        "x": 0.98,
+        "y": 0.6
+      },
+      "settings": [
+        {
+          "id": "always",
+          "label": "Mapa sempre à vista",
+          "hint": "Desligada, o mapa só aparece pelo atalho, para anotar.",
+          "type": "toggle",
+          "default": true
+        },
+        {
+          "id": "times",
+          "label": "Quando cada wormhole fecha",
+          "type": "toggle",
+          "default": true
+        },
+        {
+          "id": "actions",
+          "label": "Botões de massa e fim de vida",
+          "hint": "Desligada, o mapa só mostra; anotar continua pelo atalho.",
+          "type": "toggle",
+          "default": true
+        }
+      ]
+    }
+  ],
+  "background": "background.html",
+  "permissions": [
+    "shortcuts",
+    "overlay"
+  ],
+  "theme": "eve",
+  "shortcuts": [
+    {
+      "id": "open",
+      "label": {
+        "pt-BR": "Abrir o mapa de wormholes no jogo",
+        "en": "Open the Wormhole Map in the Game",
+        "es": "Abrir el mapa de wormholes en el juego"
+      },
+      "default": "Ctrl+Alt+KeyW"
+    }
+  ]
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildChains, type EveMapNode } from "./eve-map";
+import { buildChains, type EveMapNode, mapAddition, nextMass } from "./eve-map";
 import { findWormhole, WORMHOLES } from "./eve-wormholes";
 
 const link = (id: string, from: string, to: string) => ({ id, from, to, signature: "", type: "", mass: 0, expiresAt: "" });
@@ -20,4 +20,19 @@ it("a tabela de wormholes acha pelo código digitado", () => {
   expect(findWormhole(" h121 ")?.[0]).toBe("C1");
   expect(findWormhole("K162")).toBeNull();
   expect(findWormhole("toString")).toBeNull();
+});
+
+describe("mapAddition", () => {
+  it("sem destino, vale a classe do código; a vida vem do código", () => {
+    expect(mapAddition({ from: "J1", signature: "ABC-123", type: "h296", to: " " })).toEqual({ kind: "add", from: "J1", signature: "ABC-123", type: "h296", to: "C5", hours: 24 });
+  });
+
+  it("o destino digitado vale; código desconhecido fica sem vida", () => {
+    expect(mapAddition({ from: "J1", signature: "", type: "K162", to: " Jita " })).toEqual({ kind: "add", from: "J1", signature: "", type: "K162", to: "Jita", hours: null });
+    expect(mapAddition({ from: "J1", signature: "", type: "", to: "" }).to).toBe("");
+  });
+});
+
+it("a massa gira de estável a crítica e volta", () => {
+  expect([0, 1, 2].map(nextMass)).toEqual([1, 2, 0]);
 });

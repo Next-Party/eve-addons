@@ -1,4 +1,5 @@
-import type { EveMapLink } from "@shared/lib/queries-eve-tools";
+import type { EveMapChange, EveMapLink } from "@shared/lib/queries-eve-tools";
+import { findWormhole } from "./eve-wormholes";
 
 /** Um sistema do mapa, com os wormholes que saem dele para os próximos. */
 export interface EveMapNode {
@@ -23,4 +24,23 @@ export function buildChains(links: readonly EveMapLink[]): EveMapNode[] {
   // Primeiro as pontas; o que sobrar é círculo, e começa do mais antigo.
   const roots = [...links.filter((link) => !reached.has(keyOf(link.from))), ...links];
   return roots.flatMap((link) => (used.has(link.id) ? [] : [grow(link.from)]));
+}
+
+/** O que a pessoa anota de um wormhole, no painel ou na interface. */
+export interface EveMapNote {
+  from: string;
+  signature: string;
+  type: string;
+  to: string;
+}
+
+/** A anotação pronta para o mapa: sem destino digitado, vale a classe que o código diz, e a vida vem do código. */
+export function mapAddition(note: EveMapNote): Extract<EveMapChange, { kind: "add" }> {
+  const kind = findWormhole(note.type);
+  return { kind: "add", ...note, to: note.to.trim() || kind?.[0] || "", hours: kind?.[1] ?? null };
+}
+
+/** A massa seguinte a cada clique: estável, reduzida, crítica e de volta a estável. */
+export function nextMass(mass: number): number {
+  return (mass + 1) % 3;
 }
