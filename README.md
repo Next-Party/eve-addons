@@ -64,6 +64,8 @@ npm run check    # lint, tipos, testes, manifestos, permissões, cores e build
 
 O `npm run dev` liga um host de exemplo (`shared/dev-host.ts`), com dados inventados, para cada página abrir sozinha. Abra a página de fundo de um addon numa aba e o painel ou a interface em outra: elas se falam como fariam pelo host. Num painel, `?preview=1` mostra o exemplo da prévia. Nada do host de exemplo entra no build.
 
+As imagens que aparecem antes de instalar um addon saem daqui: abra a interface do addon no `npm run dev` numa janela de 900 × 560, com `?lang=pt-BR`, `?lang=en` ou `?lang=es`, e salve a captura em WebP como `{addon}.{idioma}.webp` (por exemplo `eve-gates.pt-BR.webp`). Quem hospeda guarda as imagens; no NextParty, em `apps/web/public/eve/preview`.
+
 No build (`npm run build`, em `dist/`), cada addon vira uma pasta com as páginas e o `manifest.json`, e os dados do jogo ficam em `dist/data`. Aberta por um host (num iframe, numa janela aberta por ele ou numa janela de app com a `overlayBridge`), a página fala o protocolo do kit (`shared/host/remote.ts`); aberta sozinha fora do `npm run dev`, avisa que precisa ser aberta pelo programa que abriu o addon. `VITE_HOST_ORIGINS` (origens separadas por vírgula) no build fixa quem pode hospedar as páginas.
 
 O kit e o tema do EVE vêm do Next-Party/overlay, copiados em `vendor/overlay-kit` e presos a um commit (veja o README de lá). Para trocar de commit: `node scripts/update-overlay-kit.ts <clone-local-do-overlay> <commit>`, o mesmo commit que o programa que hospeda usa.
