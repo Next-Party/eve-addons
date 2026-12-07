@@ -16,6 +16,8 @@ export interface EveLocalResult {
   dscan?: EveDscanClass[];
   /** Veio de outra pessoa da sala de voz. */
   alert?: { from: string; system: string | null; count: number; total: number };
+  /** A pessoa travou o resultado na tela pelo painel: não some sozinho. */
+  pinned?: boolean;
 }
 
 /** Um sistema da rota: `camped` e `kills` vêm dos portões dele, `intel` do canal de intel. */

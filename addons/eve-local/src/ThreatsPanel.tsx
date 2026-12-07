@@ -3,8 +3,10 @@ import { useT } from "@shared/i18n";
 import { type EveThreat, scanSummary, THREAT_COLOR, topRoles } from "@shared/lib/eve-threat";
 import type { EveLocalResult } from "@shared/lib/eve-watch";
 import { usePanelState } from "@shared/lib/panel";
+import { sendTo } from "@shared/lib/page-messages";
+import { CloseIcon } from "@shared/ui/icons";
 import clsx from "clsx";
-import { LOCAL_MESSAGE } from "./local-messages";
+import { LOCAL_CLOSE, LOCAL_MESSAGE, LOCAL_PIN } from "./local-messages";
 import style from "./threats-panel.module.css";
 
 /** Linhas por coluna: cabe numa tela de 1080. */
@@ -32,6 +34,20 @@ export function ThreatsPanel() {
   const columns = Math.max(1, Math.ceil(shown.length / LOCAL_ROWS));
   return (
     <PanelBody label={t("eve.hudLocal")} className={clsx("transition-opacity duration-1000 starting:opacity-0", local.leaving && "opacity-0")}>
+      {/* Travar mantém o resultado na tela até fechar; o mouse sobre o painel basta, sem abrir o editor. */}
+      <div className="flex items-center justify-end gap-1">
+        <button
+          type="button"
+          aria-pressed={local.pinned === true}
+          onClick={() => sendTo("background", { type: LOCAL_PIN, value: local.pinned !== true })}
+          className={clsx("rounded px-1.5 text-xs font-semibold", local.pinned ? "bg-brand-500/20 text-brand-300" : "text-ink-400 hover:text-ink-100")}
+        >
+          {t(local.pinned ? "eve.scanUnpin" : "eve.scanPin")}
+        </button>
+        <button type="button" aria-label={t("eve.scanClose")} title={t("eve.scanClose")} onClick={() => sendTo("background", { type: LOCAL_CLOSE })} className="rounded p-0.5 text-ink-400 hover:text-ink-100">
+          <CloseIcon size={12} />
+        </button>
+      </div>
       {alert ? (
         <p className="font-bold text-ink-100">
           {t("eve.reportFrom", { name: alert.from })}

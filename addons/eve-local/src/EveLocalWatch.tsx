@@ -11,12 +11,12 @@ import { encodeScanAlert, readScanAlert, SCAN_ALERT_ID } from "./eve-scan-alert"
 import { useRecordScan } from "./eve-scan-history";
 import { copiedPilots, rankPilots, scanSummary, useEveLocalNames, useEveScanSettings } from "@shared/lib/eve-threat";
 import type { EveLocalResult } from "@shared/lib/eve-watch";
-import { usePublish, useShared } from "@shared/lib/page-messages";
+import { useMessages, usePublish, useShared } from "@shared/lib/page-messages";
 import { AROUND_KEY } from "@shared/lib/shared-keys";
 import { useEveLocal, useEveMarks } from "@shared/lib/queries-eve";
 import { useEveShips } from "@shared/lib/queries-eve-tools";
 import { alertTargets } from "@shared/components/use-fleet-alert";
-import { LOCAL_MESSAGE, SCAN_MESSAGE } from "./local-messages";
+import { LOCAL_CLOSE, LOCAL_MESSAGE, LOCAL_PIN, SCAN_MESSAGE } from "./local-messages";
 
 const CLEAR_SECONDS = 5;
 const EMPTY_AROUND: EveAround = { nearby: [], ahead: [] };
@@ -35,6 +35,8 @@ export function EveLocalWatch() {
   const { detailed, seconds } = useEveScanSettings();
   const marks = useEveMarks();
   const [local, setLocal] = useState<EveLocalResult | null>(null);
+  // Travado pelo painel: o resultado fica na tela até a pessoa fechar (com muita gente, 10 s não dá para ler).
+  const [pinned, setPinned] = useState(false);
   const { names, dscan: rows, setNames, setDscan } = useEveLocalNames();
   const { data: classes, isError: noClasses } = useEveShips(rows !== null);
   const dscan = useMemo(() => (rows && classes ? countShips(rows, classes) : undefined), [rows, classes]);
@@ -162,7 +164,7 @@ export function EveLocalWatch() {
     const { threats, missing } = scanSummary(result.pilots);
     // Limpo, some logo. Recomeça a cada resposta: o tempo conta da última.
     const hold = result.dscan || result.detailed || threats.length > 0 || missing > 0 ? seconds || (alert ? ALERT_SECONDS : 0) : CLEAR_SECONDS;
-    if (hold === 0) return;
+    if (hold === 0 || pinned) return;
     const fade = window.setTimeout(() => setLocal({ ...result, leaving: true }), hold * 1000);
     const hide = window.setTimeout(() => {
       // Depois do aviso, volta a análise daqui, se ainda estava na tela.
@@ -174,9 +176,19 @@ export function EveLocalWatch() {
       window.clearTimeout(fade);
       window.clearTimeout(hide);
     };
-  }, [press, alert, status, detailed, seconds, ranked, rows, dscan, noClasses, notice, setLocal]);
+  }, [press, alert, status, detailed, seconds, ranked, rows, dscan, noClasses, notice, setLocal, pinned]);
 
-  usePublish(LOCAL_MESSAGE, local, ["panels"]);
+  useMessages((message) => {
+    if (message.type === LOCAL_PIN) setPinned(message.value === true);
+    if (message.type === LOCAL_CLOSE) {
+      setPinned(false);
+      setAlert(null);
+      setPress(null);
+      setLocal(null);
+    }
+  });
+  const shown = useMemo(() => (local ? { ...local, leaving: local.leaving && !pinned, pinned } : null), [local, pinned]);
+  usePublish(LOCAL_MESSAGE, shown, ["panels"]);
   // Os copiados no jogo aparecem na interface também.
   const scan = useMemo(() => ({ names, dscan: rows }), [names, rows]);
   usePublish(SCAN_MESSAGE, scan, ["interface"]);
