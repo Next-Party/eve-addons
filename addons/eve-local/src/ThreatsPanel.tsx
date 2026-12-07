@@ -2,10 +2,11 @@ import { PanelBody } from "@shared/components/PanelBody";
 import { useT } from "@shared/i18n";
 import { type EveThreat, scanSummary, THREAT_COLOR, topRoles } from "@shared/lib/eve-threat";
 import type { EveLocalResult } from "@shared/lib/eve-watch";
-import { usePanelState } from "@shared/lib/panel";
+import { isPreview, usePanelState } from "@shared/lib/panel";
 import { sendTo } from "@shared/lib/page-messages";
 import { CloseIcon } from "@shared/ui/icons";
 import clsx from "clsx";
+import { useMemo } from "react";
 import { LOCAL_CLOSE, LOCAL_MESSAGE, LOCAL_PIN } from "./local-messages";
 import style from "./threats-panel.module.css";
 
@@ -24,6 +25,7 @@ const STANDING: Partial<Record<EveThreat, "terrible" | "bad" | "good">> = { high
 export function ThreatsPanel() {
   const t = useT();
   const local = usePanelState<EveLocalResult>(LOCAL_MESSAGE, (sample) => sample.local);
+  const preview = useMemo(isPreview, []);
   if (!local) return null;
   const pilots = local.pilots;
   const { threats, missing } = scanSummary(pilots);
@@ -34,8 +36,8 @@ export function ThreatsPanel() {
   const columns = Math.max(1, Math.ceil(shown.length / LOCAL_ROWS));
   return (
     <PanelBody label={t("eve.hudLocal")} className={clsx("transition-opacity duration-1000 starting:opacity-0", local.leaving && "opacity-0")}>
-      {/* Travar mantém o resultado na tela até fechar; o mouse sobre o painel basta, sem abrir o editor. */}
-      <div className="flex items-center justify-end gap-1">
+      {/* Travar mantém o resultado na tela até fechar; o mouse sobre o painel basta, sem abrir o editor. Na prévia, não. */}
+      <div className={clsx("flex items-center justify-end gap-1", preview && "hidden")}>
         <button
           type="button"
           aria-pressed={local.pinned === true}
