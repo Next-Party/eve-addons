@@ -72,6 +72,8 @@ export interface EveHostDesktop {
   eveAlert(): DesktopEveAlert | null;
   eveScan(): DesktopEveScan | null;
   eveClients(): DesktopAddonOverlay | null;
+  /** As janelas do EVE abertas agora (o personagem do título e se é a da frente); vazio fora do app. */
+  eveClientsList?(): Promise<{ name: string; front: boolean }[] | null>;
   /** A janela dos addons sobre o jogo existe neste app. */
   hasAddonOverlay(): boolean;
   /** Só de painel: pega o mouse e o teclado sobre o jogo (on) ou devolve ao jogo. Sem host que atenda, não faz nada. */

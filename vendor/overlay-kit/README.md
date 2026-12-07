@@ -1,6 +1,6 @@
 # Kit do overlay (cópia presa a um commit)
 
-Copiado de [Next-Party/overlay](https://github.com/Next-Party/overlay) no commit `5ae32caeaf7173c72cbe0b780098af8054ab51af`. Não edite aqui:
+Copiado de [Next-Party/overlay](https://github.com/Next-Party/overlay) no commit `c6e0f878fa85d20e41eff6f4e85af6fa79be07f9`. Não edite aqui:
 mude no repositório do overlay e copie de novo com
 
     node scripts/update-overlay-kit.ts <clone-local-do-overlay> <commit>

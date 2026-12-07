@@ -221,6 +221,7 @@ export async function connectRemote(page: PageIdentity, allowedOrigins?: string[
               close: () => void ask("game.windows.close").catch(() => undefined),
             }
           : null,
+      eveClientsList: () => (inApp ? ask<{ name: string; front: boolean }[]>("game.windows.list").catch(() => null) : Promise.resolve(null)),
       hasAddonOverlay: () => app.overlay,
       overlayInteract: (on: boolean) => {
         if (page.role === "panel") void ask("overlay.interact", { on }).catch(() => undefined);

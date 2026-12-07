@@ -170,6 +170,10 @@ export function createDevHost(): EveHost {
       eveAlert: () => ({ listen }),
       eveScan: () => ({ listen }),
       eveClients: () => ({ open: () => undefined, close: () => undefined }),
+      eveClientsList: async () => [
+        { name: "Piloto Exemplo", front: true },
+        { name: "Alt Exemplo", front: false },
+      ],
       hasAddonOverlay: () => true,
     },
     notify: { playNotificationSound: () => undefined, desktopPermission: () => "denied", requestDesktopPermission: () => Promise.resolve("denied") },
