@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { addonPages } from "../host/pages";
 import { useFromBackground } from "./page-messages";
 import { eveSampleState } from "./panel-sample";
@@ -25,4 +25,32 @@ export function usePanelState<T>(type: string, sample: (state: EvePanelSample) =
   const example = useMemo(() => (preview ? sample(eveSampleState(Date.now())) : null), [preview]);
   const live = useFromBackground<T | null>(type, null);
   return preview ? example : live;
+}
+
+const NONE: Readonly<Record<string, never>> = Object.freeze({});
+
+function currentOptions(): Readonly<Record<string, boolean | number | string>> {
+  try {
+    return addonPages().options();
+  } catch {
+    return NONE;
+  }
+}
+
+function subscribeOptions(onChange: () => void): () => void {
+  try {
+    return addonPages().onOptions(onChange);
+  } catch {
+    return () => undefined;
+  }
+}
+
+/**
+ * Uma opção do painel que a pessoa ajusta no cartão de opções do overlay (`settings` do manifesto). `fallback` é o
+ * padrão do manifesto: vale fora do overlay e enquanto o motor não mandou nada.
+ */
+export function usePanelOption<T extends boolean | number | string>(id: string, fallback: T): T {
+  const options = useSyncExternalStore(subscribeOptions, currentOptions, currentOptions);
+  const value = options[id];
+  return typeof value === typeof fallback ? (value as T) : fallback;
 }

@@ -24,6 +24,16 @@ function pages(): Record<string, string> {
   );
 }
 
+/** As permissões do manifesto de cada addon: a página não pede o que o host recusaria (shared/host/permissions.ts). */
+function addonPermissions(): Record<string, string[]> {
+  return Object.fromEntries(
+    addons().map((id) => {
+      const manifest = JSON.parse(readFileSync(join(addonsDir, id, "manifest.json"), "utf8")) as { permissions?: unknown };
+      return [id, Array.isArray(manifest.permissions) ? manifest.permissions.filter((item): item is string => typeof item === "string") : []];
+    }),
+  );
+}
+
 /** O manifesto vai junto com as páginas: quem hospeda lê dist/<addon>/manifest.json. */
 function manifests(): Plugin {
   return {
@@ -43,6 +53,7 @@ export default defineConfig({
   base: "./",
   publicDir: join(root, "public"),
   plugins: [react(), tailwindcss(), manifests()],
+  define: { __ADDON_PERMISSIONS__: JSON.stringify(addonPermissions()) },
   resolve: { alias: { "@shared": resolve(root, "shared") } },
   server: { port: 5180, fs: { allow: [root] } },
   build: {

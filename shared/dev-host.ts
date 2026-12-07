@@ -204,6 +204,8 @@ export function createDevHost(): EveHost {
   };
 }
 
+const DEV_OPTIONS: Readonly<Record<string, never>> = Object.freeze({});
+
 /**
  * As páginas do mesmo addon, abertas em abas do navegador, se falam por um BroadcastChannel. As partilhas entre
  * addons vão por outro, sem conferir o manifesto: quem confere é o host de verdade.
@@ -217,6 +219,9 @@ export function createDevPages(page: PageIdentity): AddonPages {
     ...self,
     // No desenvolvimento, a prévia é o `?preview=1` do endereço (`isPreview`).
     preview: false,
+    // No desenvolvimento, vale o padrão de cada opção (o que o painel usa quando não chega nada).
+    options: () => DEV_OPTIONS,
+    onOptions: () => () => undefined,
     send: (to: PageTarget, data: unknown) => channel.postMessage({ to, data }),
     on: (handler) => {
       const receive = (event: MessageEvent<{ to: PageTarget; data: unknown }>) => {

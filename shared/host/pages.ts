@@ -17,6 +17,10 @@ export interface AddonPages {
   readonly panel: string | null;
   /** A cópia da prévia do cartão de opções do overlay: o motor avisa no `init`, e o painel mostra o exemplo. */
   readonly preview: boolean;
+  /** As opções do painel que a pessoa escolheu no cartão de opções do overlay (`settings` do manifesto). */
+  options(): Readonly<Record<string, boolean | number | string>>;
+  /** Avisa quando a pessoa muda uma opção; devolve a função que desliga. */
+  onOptions(handler: () => void): () => void;
   send(to: PageTarget, data: unknown): void;
   /** Recebe o que as outras páginas do mesmo addon mandaram para esta; devolve a função que desliga. */
   on(handler: (data: unknown) => void): () => void;

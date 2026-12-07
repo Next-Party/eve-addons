@@ -1,10 +1,9 @@
 import { EveSystem } from "@shared/components/EveSystem";
 import { PanelBody } from "@shared/components/PanelBody";
 import { useT } from "@shared/i18n";
-import { desktopOverlayInteract } from "@shared/host/desktop";
 import { useWatchedRoute } from "@shared/lib/eve-route";
 import { type EveRoutePanel, type EveRouteSystem, eveSecurityStep, minutesSince } from "@shared/lib/eve-watch";
-import { isPreview, usePanelState } from "@shared/lib/panel";
+import { isPreview, usePanelOption, usePanelState } from "@shared/lib/panel";
 import type { EveGateActivity } from "@shared/lib/queries-eve";
 import { useNow } from "@shared/lib/use-now";
 import clsx from "clsx";
@@ -21,6 +20,9 @@ export function RoutePanel() {
   const [editing, setEditing] = useState(false);
   // A idade da última morte muda sem estado novo.
   const now = useNow(30_000, route !== null);
+  // Opções do painel no cartão do overlay: a barra de sistemas e a lista dos portões.
+  const showCrumbs = usePanelOption("crumbs", true);
+  const showGates = usePanelOption("gates", true);
   if (editing && !preview) return <RouteForm onDone={() => setEditing(false)} />;
   // Sem rota vigiada, só o atalho para escolher uma.
   if (!route) {
@@ -49,7 +51,7 @@ export function RoutePanel() {
           </>
         )}
       </div>
-      <RouteCrumbs systems={route.systems} gates={route.gates} />
+      {showCrumbs ? <RouteCrumbs systems={route.systems} gates={route.gates} /> : null}
       {!route.live ? <p className="text-warning-400">{t("eve.notLive")}</p> : null}
       {threats ? (
         <p className={clsx("font-bold", camped ? "text-danger-400" : "text-warning-400")}>{t("eve.routeCamped", { count: route.jumps, systems: threats })}</p>
@@ -57,7 +59,7 @@ export function RoutePanel() {
         <p>{t("eve.routeClear", { count: route.jumps })}</p>
       ) : null}
       {route.intel.length > 0 ? <p className="font-bold text-danger-400">{t("eve.routeIntel", { systems: route.intel.join(", ") })}</p> : null}
-      {route.gates.map((gate, index) => (
+      {(showGates ? route.gates : []).map((gate, index) => (
         <p key={index} className={gate.camped ? "text-danger-400" : "text-warning-400"}>
           <EveSystem name={gate.system} security={gate.security} /> → {gate.to} · {t("eve.routeKills", { count: gate.kills })} ·{" "}
           {t("eve.intelAge", { minutes: minutesSince(gate.lastKillAt, now) })}
@@ -109,8 +111,8 @@ function RouteCrumbs({ systems, gates }: { systems: EveRouteSystem[]; gates: Eve
 const FIELD = "h-8 min-w-0 flex-1 rounded border border-line-strong bg-base-950 px-2 text-sm text-ink-100";
 
 /**
- * A rota escolhida no próprio painel, sem trocar de janela. Digitar precisa do teclado: o painel o pede ao host enquanto
- * um campo está em foco e devolve ao sair (o jogo volta a receber as teclas).
+ * A rota escolhida no próprio painel, sem trocar de janela. Digitar precisa do teclado: o kit do painel o pede ao host
+ * no clique num campo e devolve ao sair dele (o jogo volta a receber as teclas).
  */
 function RouteForm({ onDone }: { onDone: () => void }) {
   const t = useT();
@@ -123,17 +125,17 @@ function RouteForm({ onDone }: { onDone: () => void }) {
     event.preventDefault();
     if (!from.trim() || !to.trim()) return;
     useWatchedRoute.getState().setRoute({ stops: [from.trim(), to.trim()], highSec });
-    desktopOverlayInteract(false);
+    // Sair do campo devolve o teclado ao jogo (o kit do painel cuida disso).
+    (document.activeElement as HTMLElement | null)?.blur();
     onDone();
   }
 
-  const typing = { onFocus: () => desktopOverlayInteract(true), onBlur: () => desktopOverlayInteract(false) };
   return (
     <PanelBody label={t("eve.hudRoute")}>
       <form onSubmit={submit} className="flex flex-col gap-2">
         <div className="flex gap-2">
-          <input aria-label={t("eve.routeFrom")} placeholder={t("eve.routeFrom")} value={from} maxLength={40} onChange={(event) => setFrom(event.target.value)} className={FIELD} {...typing} />
-          <input aria-label={t("eve.routeTo")} placeholder={t("eve.routeTo")} value={to} maxLength={40} onChange={(event) => setTo(event.target.value)} className={FIELD} {...typing} />
+          <input aria-label={t("eve.routeFrom")} placeholder={t("eve.routeFrom")} value={from} maxLength={40} onChange={(event) => setFrom(event.target.value)} className={FIELD} />
+          <input aria-label={t("eve.routeTo")} placeholder={t("eve.routeTo")} value={to} maxLength={40} onChange={(event) => setTo(event.target.value)} className={FIELD} />
         </div>
         <label className="flex items-center gap-2 text-xs text-ink-300">
           <input type="checkbox" checked={highSec} onChange={(event) => setHighSec(event.target.checked)} className="accent-brand-500" />
@@ -142,10 +144,7 @@ function RouteForm({ onDone }: { onDone: () => void }) {
         <div className="flex justify-end gap-2">
           <button
             type="button"
-            onClick={() => {
-              desktopOverlayInteract(false);
-              onDone();
-            }}
+            onClick={onDone}
             className="rounded px-2 py-1 text-xs text-ink-400 hover:text-ink-100"
           >
             {t("eve.routePanelCancel")}

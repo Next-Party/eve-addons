@@ -17,6 +17,7 @@ import type {
 } from "./index";
 import { acceleratorKeys, FALLBACK_SHORTCUTS, formatAccelerator, recorderStep, toElectron } from "./keys";
 import type { AddonPages } from "./pages";
+import { mayRequest } from "./permissions";
 
 /**
  * O host de verdade (ADR 0082): o programa que abriu a página, pelo protocolo do kit do Next-Party/overlay. Cada
@@ -24,6 +25,9 @@ import type { AddonPages } from "./pages";
  * permissão com o manifesto que instalou. O que ele avisa depois (o idioma, a voz, um atalho, o texto copiado, um
  * evento do servidor) chega como dado com `from: "host"`.
  */
+
+/** Sem opções: o mesmo objeto sempre, para o React não redesenhar à toa. */
+const NO_OPTIONS: Readonly<Record<string, never>> = Object.freeze({});
 
 interface AppInfo {
   insideApp: boolean;
@@ -100,8 +104,8 @@ export async function connectRemote(page: PageIdentity, allowedOrigins?: string[
     ask<AppInfo>("app").catch((): AppInfo => ({ insideApp: false, version: null, overlay: false })),
     ask<UserInfo>("user").catch((): UserInfo => ({ id: null, communities: [], providers: [], modules: [] })),
     ask<EveLocale>("locale").catch((): EveLocale => "pt-BR"),
-    // Sem a permissão "shortcuts" o host recusa: valem os padrões, só para mostrar.
-    ask<{ shortcuts: Record<string, string>; defaults: Record<string, string> }>("shortcuts.get").catch(() => null),
+    // Sem a permissão "shortcuts" o host recusaria (e anotaria no log): nem pede, e valem os padrões, só para mostrar.
+    mayRequest(page.addon, "shortcuts") ? ask<{ shortcuts: Record<string, string>; defaults: Record<string, string> }>("shortcuts.get").catch(() => null) : Promise.resolve(null),
   ]);
 
   const useLocaleStore = create<{ locale: EveLocale }>(() => ({ locale: LOCALES.includes(locale) ? locale : "pt-BR" }));
@@ -291,6 +295,8 @@ export async function connectRemote(page: PageIdentity, allowedOrigins?: string[
     panel: page.panel ?? null,
     // O motor diz no `init` se esta é a cópia da prévia (não dá para mudar depois: a prévia é outro quadro).
     preview: panel.state?.preview === true,
+    options: () => panel.state?.options ?? NO_OPTIONS,
+    onOptions: (handler) => panel.onState(() => handler()),
     send: (to, data) => panel.send(data, to),
     on(handler) {
       pageListeners.add(handler);

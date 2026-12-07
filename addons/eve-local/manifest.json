@@ -14,7 +14,25 @@
       "position": {
         "x": 0.02,
         "y": 0.08
-      }
+      },
+      "settings": [
+        {
+          "id": "limit",
+          "label": "Ameaças no modo compacto",
+          "type": "range",
+          "default": 12,
+          "min": 3,
+          "max": 30,
+          "step": 1,
+          "hint": "O resto vira um número. O modo detalhado mostra todos."
+        },
+        {
+          "id": "roles",
+          "label": "Naves de cada piloto",
+          "type": "toggle",
+          "default": true
+        }
+      ]
     }
   ],
   "background": "background.html",

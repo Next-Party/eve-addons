@@ -2,7 +2,7 @@ import { PanelBody } from "@shared/components/PanelBody";
 import { useT } from "@shared/i18n";
 import { type EveThreat, scanSummary, THREAT_COLOR, topRoles } from "@shared/lib/eve-threat";
 import type { EveLocalResult } from "@shared/lib/eve-watch";
-import { isPreview, usePanelState } from "@shared/lib/panel";
+import { isPreview, usePanelOption, usePanelState } from "@shared/lib/panel";
 import { sendTo } from "@shared/lib/page-messages";
 import { CloseIcon } from "@shared/ui/icons";
 import clsx from "clsx";
@@ -15,9 +15,6 @@ const LOCAL_ROWS = 45;
 
 const LOCAL_TEXT = { idle: "eve.scanNothing", pending: "eve.scanPending", error: "eve.localFailed", success: "eve.localEmpty" } as const;
 
-/** Ameaças mostradas no modo compacto; o resto vira um número. */
-const MAX_THREATS = 12;
-
 /** O ícone de reputação do Local para cada ameaça: péssima, ruim e boa (as marcadas como seguras). */
 const STANDING: Partial<Record<EveThreat, "terrible" | "bad" | "good">> = { high: "terrible", medium: "bad", safe: "good" };
 
@@ -26,11 +23,14 @@ export function ThreatsPanel() {
   const t = useT();
   const local = usePanelState<EveLocalResult>(LOCAL_MESSAGE, (sample) => sample.local);
   const preview = useMemo(isPreview, []);
+  // Opções do painel no cartão do overlay: quantas ameaças no modo compacto (o resto vira um número) e as naves.
+  const limit = usePanelOption("limit", 12);
+  const roles = usePanelOption("roles", true);
   if (!local) return null;
   const pilots = local.pilots;
   const { threats, missing } = scanSummary(pilots);
   const detailed = local.detailed;
-  const shown = detailed ? pilots : threats.slice(0, MAX_THREATS);
+  const shown = detailed ? pilots : threats.slice(0, limit);
   const alert = local.alert;
   const count = alert?.count ?? threats.length;
   const columns = Math.max(1, Math.ceil(shown.length / LOCAL_ROWS));
@@ -78,7 +78,7 @@ export function ThreatsPanel() {
             <li key={pilot.id} className={clsx("flex min-w-0 gap-1.5 px-1 leading-5 font-medium", THREAT_COLOR[pilot.threat])}>
               <span aria-hidden className={clsx(style.standing, STANDING[pilot.threat] && style[STANDING[pilot.threat]!])} />
               <span className="min-w-0 flex-1 truncate">
-                {pilot.name} <span className="font-normal text-ink-400">{[...topRoles(pilot.stats), pilot.note].filter(Boolean).join(" · ")}</span>
+                {pilot.name} <span className="font-normal text-ink-400">{[...(roles ? topRoles(pilot.stats) : []), pilot.note].filter(Boolean).join(" · ")}</span>
               </span>
               {detailed ? (
                 <>

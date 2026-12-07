@@ -14,7 +14,25 @@
       "position": {
         "x": 0.5,
         "y": 0.2
-      }
+      },
+      "settings": [
+        {
+          "id": "count",
+          "label": "Alertas na tela",
+          "type": "range",
+          "default": 3,
+          "min": 1,
+          "max": 10,
+          "step": 1
+        },
+        {
+          "id": "clear",
+          "label": "Mostrar os \"limpo\"",
+          "type": "toggle",
+          "default": true,
+          "hint": "O sistema que alguém disse estar limpo, em cinza, até sair da lista."
+        }
+      ]
     }
   ],
   "background": "background.html",
