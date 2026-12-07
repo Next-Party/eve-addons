@@ -33,8 +33,10 @@ export function EveWormholesView() {
             <li>{t("eve.wormholesStep3")}</li>
           </ol>
         </header>
+        {/* O mapa da sala é o principal: vem antes da consulta de código. */}
+        {channelId ? <RoomMap key={channelId} channelId={channelId} /> : <Notice>{t("eve.mapNeedsRoom")}</Notice>}
         <section className="flex flex-col gap-3">
-          <Input label={t("eve.wormholeCode")} value={code} onChange={(event) => setCode(event.target.value)} placeholder="H296" maxLength={4} containerClassName="w-40" />
+          <Input label={t("eve.wormholeCode")} value={code} onChange={(event) => setCode(event.target.value)} placeholder={t("eve.example", { value: "H296" })} maxLength={4} containerClassName="w-40" />
           {found ? (
             <p className="text-sm text-ink-200">
               {t("eve.wormholeInfo", { target: found[0], hours: found[1], mass: numberFormat().format(found[2]), jump: numberFormat().format(found[3]) })}
@@ -45,7 +47,6 @@ export function EveWormholesView() {
             <p className="text-sm text-ink-400">{t("eve.wormholeUnknown")}</p>
           ) : null}
         </section>
-        {channelId ? <RoomMap key={channelId} channelId={channelId} /> : <Notice>{t("eve.mapNeedsRoom")}</Notice>}
         <Scout channelId={channelId} />
         <p className="text-xs text-ink-600">{t("eve.credit")}</p>
       </div>
@@ -74,7 +75,7 @@ function Scout({ channelId }: { channelId: string | null }) {
           EVE-Scout
         </a>
       </p>
-      <Input label={t("eve.scoutSearch")} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="HighSec" maxLength={40} containerClassName="w-56" />
+      <Input label={t("eve.scoutSearch")} value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t("eve.example", { value: "HighSec" })} maxLength={40} containerClassName="w-56" />
       {scout.isError ? <Notice tone="error">{scout.error instanceof ApiError ? scout.error.message : t("eve.scoutFailed")}</Notice> : null}
       {scout.data && shown.length === 0 ? <p className="text-sm text-ink-400">{t("eve.scoutEmpty")}</p> : null}
       {shown.length > 0 ? (
@@ -140,10 +141,10 @@ function RoomMap({ channelId }: { channelId: string }) {
       <h2 className="text-base font-semibold text-ink-100">{t("eve.mapTitle", { room })}</h2>
       <p className="text-sm text-ink-500">{t("eve.mapLead")}</p>
       <form onSubmit={add} className="flex flex-wrap items-end gap-3">
-        <Input label={t("eve.routeFrom")} value={form.from} onChange={set("from")} placeholder="J123456" required maxLength={40} containerClassName="w-36" />
-        <Input label={t("eve.mapSignature")} value={form.signature} onChange={set("signature")} placeholder="ABC-123" maxLength={7} containerClassName="w-28" />
-        <Input label={t("eve.wormholeCode")} value={form.type} onChange={set("type")} placeholder="H296" maxLength={4} containerClassName="w-24" />
-        <Input label={t("eve.routeTo")} value={form.to} onChange={set("to")} placeholder={kind?.[0] ?? "J654321"} maxLength={40} containerClassName="w-36" />
+        <Input label={t("eve.routeFrom")} value={form.from} onChange={set("from")} placeholder={t("eve.example", { value: "J123456" })} required maxLength={40} containerClassName="w-36" />
+        <Input label={t("eve.mapSignature")} value={form.signature} onChange={set("signature")} placeholder={t("eve.example", { value: "ABC-123" })} maxLength={7} containerClassName="w-28" />
+        <Input label={t("eve.wormholeCode")} value={form.type} onChange={set("type")} placeholder={t("eve.example", { value: "H296" })} maxLength={4} containerClassName="w-24" />
+        <Input label={t("eve.routeTo")} value={form.to} onChange={set("to")} placeholder={kind?.[0] ?? t("eve.example", { value: "J654321" })} maxLength={40} containerClassName="w-36" />
         <Button type="submit" loading={change.isPending && change.variables?.kind === "add"}>
           {t("eve.mapAdd")}
         </Button>
