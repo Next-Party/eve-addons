@@ -72,9 +72,20 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* O painel fica sobre o jogo: o fundo é da moldura do motor, não da página. */
+/*
+  O painel fica sobre o jogo: o fundo é da moldura do motor (com a opacidade escolhida), não da página. A altura é a do
+  conteúdo: o motor mede o corpo, e com 100% ele mediria o próprio quadro e o painel nunca cresceria.
+*/
 body[data-role="panel"] {
   background: transparent;
+}
+body[data-role="panel"],
+body[data-role="panel"] #root {
+  height: auto;
+}
+/* O motor usa o esquema normal no quadro; esquema diferente faz o Chromium pintar um fundo opaco atrás da página. */
+:root:has(> body[data-role="panel"]) {
+  color-scheme: normal;
 }
 
 @layer base {

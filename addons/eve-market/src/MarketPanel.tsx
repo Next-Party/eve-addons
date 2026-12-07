@@ -27,7 +27,7 @@ export function MarketPanel() {
   if (!open) return null;
   // Altura fixa: o motor mede o conteúdo, e um `h-full` mediria o próprio quadro (o painel ficava com 48 px).
   return (
-    <div className="relative flex h-[680px] overflow-hidden bg-base-950">
+    <div className="relative flex h-[680px] overflow-hidden">
       <EveMarketView />
       <Button size="icon" variant="ghost" aria-label={t("eve.marketClose")} title={t("eve.marketClose")} onClick={() => sendTo("background", { type: MARKET_CLOSE })} className="absolute top-3 right-5">
         <CloseIcon size={16} />
