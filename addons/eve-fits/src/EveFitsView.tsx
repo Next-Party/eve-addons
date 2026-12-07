@@ -2,7 +2,7 @@ import { type FormEvent, Fragment, useState } from "react";
 import { useCommunities } from "@shared/host/account";
 import { ApiError } from "@shared/host/api";
 import { useT } from "@shared/i18n";
-import { groupFits, nameFit } from "./eve-fit";
+import { groupFits, nameFit, searchFits } from "./eve-fit";
 import { useAddEveFit, useEveFits, useEveTypes, useMoveEveFit, useRemoveEveFit } from "@shared/lib/queries-eve-tools";
 import { Avatar } from "@shared/ui/Avatar";
 import { Button } from "@shared/ui/Button";
@@ -61,8 +61,7 @@ function FitList({ communityId }: { communityId: string }) {
   // A colagem só abre quando a pessoa vai guardar: a lista e a busca vêm primeiro.
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
-  const term = search.trim().toLowerCase();
-  const shown = (fits.data ?? []).filter((fit) => `${fit.ship} ${fit.name} ${fit.author} ${fit.folder}`.toLowerCase().includes(term));
+  const shown = searchFits(fits.data ?? [], search);
   const folders = groupFits(fits.data ?? []).flatMap(([group]) => (group ? [group] : []));
   const failure = add.error ?? move.error ?? remove.error ?? fits.error;
 

@@ -2,10 +2,71 @@
   "id": "eve-fits",
   "name": "EVE: builds",
   "game": "eve-online",
-  "description": "Guarde as suas builds de nave ou as do seu servidor e copie direto para o jogo.",
+  "description": "Guarde as suas builds de nave ou as do seu servidor e copie direto para o jogo; pelo atalho, abre as builds sobre o jogo.",
   "version": "1.0.0",
   "interface": "interface.html",
-  "panels": [],
-  "permissions": [],
-  "theme": "eve"
+  "panels": [
+    {
+      "id": "fits",
+      "name": "Builds",
+      "url": "fits.html",
+      "width": 340,
+      "position": {
+        "x": 0.98,
+        "y": 0.12
+      },
+      "settings": [
+        {
+          "id": "list",
+          "label": "Lista ao abrir",
+          "hint": "Do servidor: o último escolhido no painel, ou o primeiro.",
+          "type": "choice",
+          "default": "mine",
+          "options": [
+            {
+              "value": "mine",
+              "label": "Minhas builds"
+            },
+            {
+              "value": "server",
+              "label": "Do servidor"
+            }
+          ]
+        },
+        {
+          "id": "count",
+          "label": "Builds na lista",
+          "type": "range",
+          "default": 8,
+          "min": 3,
+          "max": 30,
+          "step": 1
+        },
+        {
+          "id": "close-on-copy",
+          "label": "Fechar ao copiar",
+          "hint": "Copiou, o painel some e você volta ao jogo para importar.",
+          "type": "toggle",
+          "default": true
+        }
+      ]
+    }
+  ],
+  "background": "background.html",
+  "permissions": [
+    "shortcuts",
+    "overlay"
+  ],
+  "theme": "eve",
+  "shortcuts": [
+    {
+      "id": "open",
+      "label": {
+        "pt-BR": "Abrir as builds no jogo",
+        "en": "Open Fits in the Game",
+        "es": "Abrir las builds en el juego"
+      },
+      "default": "Ctrl+Alt+KeyF"
+    }
+  ]
 }

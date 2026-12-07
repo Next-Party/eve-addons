@@ -1,4 +1,5 @@
 import type { EvePanelSample } from "./eve-watch";
+import type { EveFit, EveMapLink } from "./queries-eve-tools";
 
 /** Uma rota, intel e um Local de exemplo, com nomes de pilotos inventados: para a prévia dos painéis e o modo de desenvolvimento. */
 export function eveSampleState(now: number): EvePanelSample {
@@ -39,4 +40,33 @@ export function eveSampleState(now: number): EvePanelSample {
       ],
     },
   };
+}
+
+/** Builds de exemplo para a prévia do painel de builds: naves reais, nomes e autores inventados. */
+export function eveSampleFits(now: number): EveFit[] {
+  const fit = (id: string, ship: string, name: string, author: string, folder: string, modules: string[]): EveFit => ({
+    id,
+    ship,
+    name,
+    author,
+    folder,
+    canDelete: false,
+    createdAt: new Date(now).toISOString(),
+    eft: [`[${ship}, ${name}]`, ...modules].join("\n"),
+  });
+  return [
+    fit("sample-1", "Rifter", "Tackle", "Vex Arcturus", "PvP", ["Damage Control II", "Warp Scrambler II", "Stasis Webifier II", "200mm AutoCannon II"]),
+    fit("sample-2", "Heron", "Exploração", "Mira Solenne", "", ["Data Analyzer I", "Relic Analyzer I", "Core Probe Launcher I"]),
+    fit("sample-3", "Venture", "Mineração", "Odo Fenwick", "", ["Miner II", "Miner II", "Mining Laser Upgrade I"]),
+  ];
+}
+
+/** Um mapa de wormholes de exemplo para a prévia do painel do mapa: códigos reais, sistemas e assinaturas inventados. */
+export function eveSampleMap(now: number): EveMapLink[] {
+  const closes = (hours: number) => new Date(now + hours * 3_600_000).toISOString();
+  return [
+    { id: "sample-1", from: "J123456", to: "J104523", signature: "ABC-123", type: "H296", mass: 0, expiresAt: closes(20) },
+    { id: "sample-2", from: "J104523", to: "Thera", signature: "KLM-452", type: "Q063", mass: 1, expiresAt: closes(9) },
+    { id: "sample-3", from: "J123456", to: "Hek", signature: "XYZ-870", type: "B274", mass: 2, expiresAt: closes(3) },
+  ];
 }
