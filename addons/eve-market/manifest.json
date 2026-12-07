@@ -14,7 +14,65 @@
       "position": {
         "x": 0.5,
         "y": 0.5
-      }
+      },
+      "settings": [
+        {
+          "id": "everywhere",
+          "label": "Todos os locais de venda já abertos",
+          "hint": "Ao escolher um item, já mostra os 100 mais baratos do jogo inteiro, além dos cinco centros.",
+          "type": "toggle",
+          "default": false
+        },
+        {
+          "id": "period",
+          "label": "Período do gráfico",
+          "type": "choice",
+          "default": "30",
+          "options": [
+            {
+              "value": "30",
+              "label": "30 dias"
+            },
+            {
+              "value": "90",
+              "label": "90 dias"
+            }
+          ]
+        },
+        {
+          "id": "hub",
+          "label": "Centro de comércio destacado",
+          "hint": "A linha dele fica marcada na tabela de preços.",
+          "type": "choice",
+          "default": "Jita",
+          "options": [
+            {
+              "value": "none",
+              "label": "Nenhum"
+            },
+            {
+              "value": "Jita",
+              "label": "Jita"
+            },
+            {
+              "value": "Amarr",
+              "label": "Amarr"
+            },
+            {
+              "value": "Dodixie",
+              "label": "Dodixie"
+            },
+            {
+              "value": "Rens",
+              "label": "Rens"
+            },
+            {
+              "value": "Hek",
+              "label": "Hek"
+            }
+          ]
+        }
+      ]
     }
   ],
   "background": "background.html",
