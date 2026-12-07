@@ -6,6 +6,7 @@ import { groupFits, nameFit } from "./eve-fit";
 import { useAddEveFit, useEveFits, useEveTypes, useMoveEveFit, useRemoveEveFit } from "@shared/lib/queries-eve-tools";
 import { Avatar } from "@shared/ui/Avatar";
 import { Button } from "@shared/ui/Button";
+import { ConfirmDialog } from "@shared/ui/ConfirmDialog";
 import { Input } from "@shared/ui/Input";
 import { Notice } from "@shared/ui/Notice";
 
@@ -57,6 +58,9 @@ function FitList({ communityId }: { communityId: string }) {
   const [folder, setFolder] = useState("");
   const [search, setSearch] = useState("");
   const [copied, setCopied] = useState<string | null>(null);
+  // A colagem só abre quando a pessoa vai guardar: a lista e a busca vêm primeiro.
+  const [adding, setAdding] = useState(false);
+  const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
   const term = search.trim().toLowerCase();
   const shown = (fits.data ?? []).filter((fit) => `${fit.ship} ${fit.name} ${fit.author} ${fit.folder}`.toLowerCase().includes(term));
   const folders = groupFits(fits.data ?? []).flatMap(([group]) => (group ? [group] : []));
@@ -66,6 +70,7 @@ function FitList({ communityId }: { communityId: string }) {
     event.preventDefault();
     add.mutate({ eft: nameFit(eft, name), folder }, {
       onSuccess: () => {
+        setAdding(false);
         setEft("");
         setName("");
       },
@@ -74,7 +79,12 @@ function FitList({ communityId }: { communityId: string }) {
 
   return (
     <>
-      <form onSubmit={submit} className="flex flex-col items-start gap-3">
+      {adding ? null : (
+        <Button className="self-start" onClick={() => setAdding(true)}>
+          {t("eve.fitsAdd")}
+        </Button>
+      )}
+      <form onSubmit={submit} className={adding ? "flex flex-col items-start gap-3" : "hidden"}>
         <textarea
           aria-label={t("eve.fitsPaste")}
           placeholder={"[Rifter, PvP]\n…"}
@@ -93,6 +103,9 @@ function FitList({ communityId }: { communityId: string }) {
               <option key={group} value={group} />
             ))}
           </datalist>
+          <Button type="button" variant="ghost" onClick={() => setAdding(false)}>
+            {t("eve.routePanelCancel")}
+          </Button>
           <Button type="submit" loading={add.isPending}>
             {t("eve.fitsAdd")}
           </Button>
@@ -123,7 +136,7 @@ function FitList({ communityId }: { communityId: string }) {
                     {t(copied === fit.id ? "eve.fitsCopied" : "eve.fitsCopy")}
                   </Button>
                   {fit.canDelete ? (
-                    <Button size="sm" variant="ghost" aria-label={t("eve.removeLabel", { name: fit.name })} loading={remove.isPending && remove.variables === fit.id} onClick={() => remove.mutate(fit.id)}>
+                    <Button size="sm" variant="ghost" aria-label={t("eve.removeLabel", { name: fit.name })} loading={remove.isPending && remove.variables === fit.id} onClick={() => setRemoving({ id: fit.id, name: fit.name })}>
                       {t("eve.remove")}
                     </Button>
                   ) : null}
@@ -151,6 +164,17 @@ function FitList({ communityId }: { communityId: string }) {
           </ul>
         </Fragment>
       ))}
+      <ConfirmDialog
+        open={removing !== null}
+        title={removing ? t("eve.removeLabel", { name: removing.name }) : ""}
+        description={t("eve.fitsRemoveConfirm")}
+        confirmLabel={t("eve.remove")}
+        pending={remove.isPending}
+        onConfirm={() => {
+          if (removing) remove.mutate(removing.id, { onSettled: () => setRemoving(null) });
+        }}
+        onClose={() => setRemoving(null)}
+      />
     </>
   );
 }
