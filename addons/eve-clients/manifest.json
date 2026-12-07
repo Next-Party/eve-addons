@@ -21,6 +21,15 @@
         "es": "Cambiar de cuenta de EVE"
       },
       "default": "Ctrl+Shift+PageDown"
+    },
+    {
+      "id": "thumbnails",
+      "label": {
+        "pt-BR": "Mostrar ou esconder as outras contas",
+        "en": "Show or Hide the Other Accounts",
+        "es": "Mostrar u ocultar las otras cuentas"
+      },
+      "default": "Ctrl+Alt+KeyT"
     }
   ]
 }

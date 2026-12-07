@@ -26,3 +26,9 @@ export const useEveClients = create<{ on: boolean; setOn: (on: boolean) => void 
 
 // Ligado na interface, a página de fundo abre a janela na hora.
 onStorageChange(KEY, () => useEveClients.setState({ on: read() }));
+
+/** Pelo atalho: inverte o mesmo valor do "Mostrar as outras contas" da interface (e guarda, para ela reler). */
+export function toggleEveClients(): void {
+  const { on, setOn } = useEveClients.getState();
+  setOn(!on);
+}
