@@ -207,13 +207,15 @@ export async function connectRemote(page: PageIdentity, allowedOrigins?: string[
         inApp && mayRequest(page.addon, "shortcuts")
           ? {
               listen(accelerators, onPress) {
-                void ask("shortcuts.listen", { kind, accelerators }).catch(() => undefined);
+                // O atalho declarado no manifesto: a tecla é a que a pessoa escolheu no host (as `accelerators` ficam
+                // para o host antigo, que só conhecia a tecla mandada).
+                void ask("shortcuts.listen", { id: kind, kind, accelerators }).catch(() => undefined);
                 const stop = onEvent((event) => {
                   if (event.kind === "shortcut" && event.id === kind) onPress();
                 });
                 return () => {
                   stop();
-                  void ask("shortcuts.stop", { kind }).catch(() => undefined);
+                  void ask("shortcuts.stop", { id: kind, kind }).catch(() => undefined);
                 };
               },
             }

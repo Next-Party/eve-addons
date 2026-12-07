@@ -46,5 +46,25 @@
   "shares": [
     "eve.intel-systems",
     "eve.around"
+  ],
+  "shortcuts": [
+    {
+      "id": "help",
+      "label": {
+        "pt-BR": "Aviso rápido: pedir ajuda",
+        "en": "Quick Alert: Ask for Help",
+        "es": "Aviso rápido: pedir ayuda"
+      },
+      "default": "Ctrl+Alt+KeyN"
+    },
+    {
+      "id": "suspect",
+      "label": {
+        "pt-BR": "Aviso rápido: atividade suspeita",
+        "en": "Quick Alert: Suspicious Activity",
+        "es": "Aviso rápido: actividad sospechosa"
+      },
+      "default": "Ctrl+Alt+KeyG"
+    }
   ]
 }

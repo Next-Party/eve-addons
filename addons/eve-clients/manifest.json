@@ -11,5 +11,16 @@
     "game.windows",
     "shortcuts"
   ],
-  "theme": "eve"
+  "theme": "eve",
+  "shortcuts": [
+    {
+      "id": "clients",
+      "label": {
+        "pt-BR": "Trocar de conta do EVE",
+        "en": "Switch EVE Accounts",
+        "es": "Cambiar de cuenta de EVE"
+      },
+      "default": "Ctrl+Shift+PageDown"
+    }
+  ]
 }

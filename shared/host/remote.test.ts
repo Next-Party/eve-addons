@@ -93,13 +93,13 @@ describe("connectRemote", () => {
     const { host } = await connectRemote({ addon: "eve-gates", role: "background" });
     const onPress = vi.fn();
     const stop = host.desktop.addonShortcut!("route")!.listen(["Control+Alt+R"], onPress);
-    expect(requests().at(-1)).toMatchObject({ name: "shortcuts.listen", data: { kind: "route", accelerators: ["Control+Alt+R"] } });
+    expect(requests().at(-1)).toMatchObject({ name: "shortcuts.listen", data: { id: "route", kind: "route", accelerators: ["Control+Alt+R"] } });
     deliver({ type: "data", data: { kind: "shortcut", id: "route", index: 0 }, from: "host" });
     // O atalho de outro addon não chama este.
     deliver({ type: "data", data: { kind: "shortcut", id: "market", index: 0 }, from: "host" });
     expect(onPress).toHaveBeenCalledTimes(1);
     stop();
-    expect(requests().at(-1)).toMatchObject({ name: "shortcuts.stop", data: { kind: "route" } });
+    expect(requests().at(-1)).toMatchObject({ name: "shortcuts.stop", data: { id: "route", kind: "route" } });
   });
 
   it("fora do app, nada do PC", async () => {

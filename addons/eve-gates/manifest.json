@@ -79,5 +79,16 @@
   "theme": "eve",
   "listens": [
     "eve.intel-systems"
+  ],
+  "shortcuts": [
+    {
+      "id": "route",
+      "label": {
+        "pt-BR": "Abrir a rota no jogo",
+        "en": "Open the Route in the Game",
+        "es": "Abrir la ruta en el juego"
+      },
+      "default": "Ctrl+Alt+KeyR"
+    }
   ]
 }

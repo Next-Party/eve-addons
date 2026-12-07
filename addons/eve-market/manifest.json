@@ -22,5 +22,16 @@
     "shortcuts",
     "overlay"
   ],
-  "theme": "eve"
+  "theme": "eve",
+  "shortcuts": [
+    {
+      "id": "market",
+      "label": {
+        "pt-BR": "Abrir e fechar o mercado no jogo",
+        "en": "Open and Close the Market in the Game",
+        "es": "Abrir y cerrar el mercado en el juego"
+      },
+      "default": "Ctrl+Alt+KeyM"
+    }
+  ]
 }

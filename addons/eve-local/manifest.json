@@ -44,5 +44,25 @@
   "theme": "eve",
   "listens": [
     "eve.around"
+  ],
+  "shortcuts": [
+    {
+      "id": "scan",
+      "label": {
+        "pt-BR": "ThreatScan: analisar os nomes copiados",
+        "en": "ThreatScan: Scan the Copied Names",
+        "es": "ThreatScan: analizar los nombres copiados"
+      },
+      "default": "Ctrl+Alt+KeyV"
+    },
+    {
+      "id": "report",
+      "label": {
+        "pt-BR": "ThreatScan: avisar a sala de voz",
+        "en": "ThreatScan: Warn the Voice Room",
+        "es": "ThreatScan: avisar a la sala de voz"
+      },
+      "default": "Ctrl+Alt+KeyB"
+    }
   ]
 }
