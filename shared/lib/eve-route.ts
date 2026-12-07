@@ -41,3 +41,37 @@ export const useWatchedRoute = create<{ route: EveRouteInput | null; setRoute: (
 }));
 
 onStorageChange(KEY, (raw) => useWatchedRoute.setState({ route: readWatchedRoute(raw) }));
+
+/** Com origem e destino (o `MaxStops` da API). */
+export const MAX_ROUTE_STOPS = 10;
+
+/** A parada nova entra antes do destino: o destino continua sendo o fim da viagem. Cheia, nada muda. */
+export function addRouteStop(stops: readonly string[]): string[] {
+  if (stops.length >= MAX_ROUTE_STOPS) return [...stops];
+  return [...stops.slice(0, -1), "", ...stops.slice(-1)];
+}
+
+/** A origem fica (é onde a pessoa está) e a rota nunca tem menos de dois sistemas. */
+export function canRemoveRouteStop(stops: readonly string[], index: number): boolean {
+  return stops.length > 2 && index > 0 && index < stops.length;
+}
+
+export function removeRouteStop(stops: readonly string[], index: number): string[] {
+  return canRemoveRouteStop(stops, index) ? stops.filter((_, at) => at !== index) : [...stops];
+}
+
+export function setRouteStop(stops: readonly string[], index: number, value: string): string[] {
+  return stops.map((stop, at) => (at === index ? value : stop));
+}
+
+/** A rota pronta para vigiar, ou nula enquanto falta um sistema. */
+export function routeFromStops(stops: readonly string[], highSec: boolean): EveRouteInput | null {
+  const trimmed = stops.map((stop) => stop.trim());
+  if (trimmed.length < 2 || trimmed.some((stop) => stop.length === 0)) return null;
+  return { stops: trimmed, highSec };
+}
+
+/** O nome do campo pela posição: o primeiro é a origem, o último o destino, o resto as paradas. */
+export function routeStopLabel(index: number, count: number): "eve.routeFrom" | "eve.routeVia" | "eve.routeTo" {
+  return index === 0 ? "eve.routeFrom" : index < count - 1 ? "eve.routeVia" : "eve.routeTo";
+}

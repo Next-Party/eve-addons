@@ -12,6 +12,7 @@ export const CAPABILITIES: { pattern: RegExp; permissions: Permission[]; what: s
   { pattern: /\bdesktopEveScan\b/, permissions: ["clipboard.onShortcut", "shortcuts"], what: "desktopEveScan (área de transferência pelo atalho)" },
   { pattern: /\bdesktopEveAlert\b/, permissions: ["shortcuts"], what: "desktopEveAlert (atalhos dos avisos)" },
   { pattern: /\bdesktopEveMarket\b/, permissions: ["shortcuts"], what: "desktopEveMarket (atalho do mercado)" },
+  { pattern: /\bdesktopAddonShortcut\b/, permissions: ["shortcuts"], what: "desktopAddonShortcut (atalho do addon pelo nome)" },
   { pattern: /\bdesktopEveClients\b/, permissions: ["game.windows", "shortcuts"], what: "desktopEveClients (janelas do jogo)" },
   { pattern: /\bdesktopEveClientsList\b/, permissions: ["game.windows"], what: "desktopEveClientsList (lista das janelas do jogo)" },
   { pattern: /\bdesktopOverlayInteract\b/, permissions: ["overlay"], what: "desktopOverlayInteract (mouse e teclado sobre o jogo)" },

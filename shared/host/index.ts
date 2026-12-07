@@ -49,6 +49,15 @@ export interface DesktopEveMarket {
   listen(accelerators: string[], onPress: () => void): () => void;
 }
 
+/**
+ * Um atalho de um addon pelo nome (`route`…): o app registra no Windows e avisa a cada aperto. Serve para qualquer
+ * addon sem função própria no host; o pedido é o mesmo `shortcuts.listen` do mercado, com outro `kind`.
+ */
+export interface DesktopAddonShortcut {
+  /** A cada aperto; devolve a função que desliga. */
+  listen(accelerators: string[], onPress: () => void): () => void;
+}
+
 export interface DesktopEveAlert {
   /** A cada aperto: 0 pede ajuda, 1 avisa de algo suspeito. Devolve a função que desliga. App 1.0.13. */
   listen(accelerators: string[], onPress: (index: number) => void): () => void;
@@ -70,6 +79,8 @@ export interface EveHostDesktop {
   eveLogFolder(): ((choose?: boolean) => Promise<string>) | null;
   eveMarket(): DesktopEveMarket | null;
   eveAlert(): DesktopEveAlert | null;
+  /** O atalho `kind` do addon; nulo fora do app. Opcional: o host que ainda não tem não ouve nada. */
+  addonShortcut?(kind: string): DesktopAddonShortcut | null;
   eveScan(): DesktopEveScan | null;
   eveClients(): DesktopAddonOverlay | null;
   /** As janelas do EVE abertas agora (o personagem do título e se é a da frente); vazio fora do app. */
@@ -143,7 +154,7 @@ export interface EveRecorderResult {
 }
 
 /** Os atalhos das janelas sobre o jogo, neste PC (os de editar e esconder valem para todos os addons). */
-export type OverlayShortcut = "edit" | "hide" | "clients" | "scan" | "report" | "market" | "help" | "suspect";
+export type OverlayShortcut = "edit" | "hide" | "clients" | "scan" | "report" | "market" | "help" | "suspect" | "route";
 
 export type EveOverlayShortcutsState = Record<OverlayShortcut, string> & { assign: (id: OverlayShortcut, accelerator: string) => void };
 

@@ -37,10 +37,12 @@ export interface EveRouteInput {
 
 const LIVE_MS = 15_000;
 
-export function useEveGateCamps() {
+/** Os portões com naves destruídas agora. `enabled` falso não consulta (o painel com a lista desligada). */
+export function useEveGateCamps(enabled = true) {
   return useQuery({
     queryKey: ["eve", "gate-camps"] as const,
     queryFn: () => api.get<{ live: boolean; gates: EveGateActivity[] }>("/api/v1/me/eve/gate-camps"),
+    enabled,
     refetchInterval: LIVE_MS,
   });
 }

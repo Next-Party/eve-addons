@@ -202,6 +202,22 @@ export async function connectRemote(page: PageIdentity, allowedOrigins?: string[
               },
             }
           : null,
+      // Sem a permissão "shortcuts" o host recusaria: nem pede.
+      addonShortcut: (kind) =>
+        inApp && mayRequest(page.addon, "shortcuts")
+          ? {
+              listen(accelerators, onPress) {
+                void ask("shortcuts.listen", { kind, accelerators }).catch(() => undefined);
+                const stop = onEvent((event) => {
+                  if (event.kind === "shortcut" && event.id === kind) onPress();
+                });
+                return () => {
+                  stop();
+                  void ask("shortcuts.stop", { kind }).catch(() => undefined);
+                };
+              },
+            }
+          : null,
       eveScan: () =>
         inApp
           ? {

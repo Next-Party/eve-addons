@@ -23,6 +23,11 @@ describe("comparePermissions", () => {
     expect(comparePermissions([], [source("eveHost().desktop.eveScan()")], false).forbidden).toHaveLength(1);
   });
 
+  it("o atalho do addon pelo nome pede a permissão dos atalhos", () => {
+    const report = comparePermissions([], [source('desktopAddonShortcut("route")?.listen(keys, onPress)')], false);
+    expect(report.missing.map((finding) => finding.permission)).toEqual(["shortcuts"]);
+  });
+
   it("o atalho da área de transferência pede as duas permissões", () => {
     const report = comparePermissions(["shortcuts"], [source("desktopEveScan()?.listen(keys, false, onText)")], false);
     expect(report.missing.map((finding) => finding.permission)).toEqual(["clipboard.onShortcut"]);

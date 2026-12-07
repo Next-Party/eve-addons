@@ -16,6 +16,7 @@ export const FALLBACK_SHORTCUTS: Record<OverlayShortcut, string> = {
   market: "Ctrl+Alt+KeyM",
   help: "Ctrl+Alt+KeyN",
   suspect: "Ctrl+Alt+KeyG",
+  route: "Ctrl+Alt+KeyR",
 };
 
 const MODIFIERS = ["Ctrl", "Alt", "Shift", "Meta"] as const;

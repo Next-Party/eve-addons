@@ -1,21 +1,34 @@
+import { desktopAddonShortcut } from "@shared/host/desktop";
+import { toElectron, useOverlayShortcuts } from "@shared/host/hotkeys";
 import { desktopPermission, playNotificationSound } from "@shared/host/notify";
 import { useT } from "@shared/i18n";
 import { useWatchedRoute } from "@shared/lib/eve-route";
 import { type EveRoutePanel, type EveRouteSystem, newIncidents, routeIncidents } from "@shared/lib/eve-watch";
-import { usePublish, useShared } from "@shared/lib/page-messages";
+import { sendTo, usePublish, useShared } from "@shared/lib/page-messages";
 import { INTEL_SYSTEMS_KEY } from "@shared/lib/shared-keys";
 import { type EveRouteInput, useEveRoute } from "@shared/lib/queries-eve";
 import { useEffect, useMemo, useRef } from "react";
 
 /** A mensagem com a rota pronta para o painel. */
 export const ROUTE_MESSAGE = "route";
+/** O atalho da rota foi apertado: o painel abre a edição, ou fecha se já estava aberta. */
+export const ROUTE_EDIT = "route.edit";
 
 /**
  * A página de fundo do eve-gates: vigia a rota escolhida na interface, avisa do incidente novo e manda ao painel a rota
- * pronta. Não desenha nada.
+ * pronta. Também ouve o atalho da rota. Não desenha nada.
  */
 export function RouteWatch() {
   const t = useT();
+
+  // O atalho é ouvido aqui, e não no painel: a página de fundo vive enquanto o addon está ligado, e o painel só existe
+  // com a sobreposição aberta. Quem sabe se a edição está aberta é o painel, por isso o aviso só diz "apertou".
+  const key = useOverlayShortcuts((state) => state.route);
+  useEffect(() => {
+    const accelerator = toElectron(key);
+    if (!accelerator) return;
+    return desktopAddonShortcut("route")?.listen([accelerator], () => sendTo("panels", { type: ROUTE_EDIT }));
+  }, [key]);
   const watched = useWatchedRoute((state) => state.route);
   const { data } = useEveRoute(watched);
   // Os sistemas que o addon de intel ouviu citar, se ele estiver instalado: marcam a rota.

@@ -88,11 +88,26 @@ describe("connectRemote", () => {
     expect(requests().at(-1)).toMatchObject({ name: "clipboard.stop" });
   });
 
+  it("o atalho do addon pelo nome: liga com o kind, só o aperto dele chama, e parar desliga no host", async () => {
+    const { deliver, requests } = fakeBridge({ ...BASE, "shortcuts.listen": () => true, "shortcuts.stop": () => null });
+    const { host } = await connectRemote({ addon: "eve-gates", role: "background" });
+    const onPress = vi.fn();
+    const stop = host.desktop.addonShortcut!("route")!.listen(["Control+Alt+R"], onPress);
+    expect(requests().at(-1)).toMatchObject({ name: "shortcuts.listen", data: { kind: "route", accelerators: ["Control+Alt+R"] } });
+    deliver({ type: "data", data: { kind: "shortcut", id: "route", index: 0 }, from: "host" });
+    // O atalho de outro addon não chama este.
+    deliver({ type: "data", data: { kind: "shortcut", id: "market", index: 0 }, from: "host" });
+    expect(onPress).toHaveBeenCalledTimes(1);
+    stop();
+    expect(requests().at(-1)).toMatchObject({ name: "shortcuts.stop", data: { kind: "route" } });
+  });
+
   it("fora do app, nada do PC", async () => {
     fakeBridge({ ...BASE, app: () => ({ insideApp: false, version: null, overlay: false }) });
     const { host } = await connectRemote({ addon: "eve-local", role: "background" });
     expect(host.desktop.eveLogs()).toBeNull();
     expect(host.desktop.eveScan()).toBeNull();
+    expect(host.desktop.addonShortcut?.("route")).toBeNull();
   });
 
   it("as páginas do addon e as partilhas entre addons passam pelo host", async () => {

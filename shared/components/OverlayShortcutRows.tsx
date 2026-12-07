@@ -4,7 +4,7 @@ import { type MessageKey, useT } from "../i18n";
 import { hasShortcutEditor } from "../lib/app-features";
 import { KeyCaps } from "../ui/KeyCaps";
 
-const NAMES: Record<OverlayShortcut, MessageKey> = { edit: "eve.keyEdit", hide: "eve.keyHide", clients: "eve.keyClients", scan: "eve.keyScan", report: "eve.keyReport", market: "eve.keyMarket", help: "eve.keyHelp", suspect: "eve.keySuspect" };
+const NAMES: Record<OverlayShortcut, MessageKey> = { edit: "eve.keyEdit", hide: "eve.keyHide", clients: "eve.keyClients", scan: "eve.keyScan", report: "eve.keyReport", market: "eve.keyMarket", help: "eve.keyHelp", suspect: "eve.keySuspect", route: "eve.keyRoute" };
 
 /** Os atalhos dos addons, guardados pelo host: clicar grava o próximo; Esc desiste e Backspace volta ao padrão. Trocar pede o app 1.0.11. */
 export function OverlayShortcutRows({ ids }: { ids: readonly OverlayShortcut[] }) {

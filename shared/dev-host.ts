@@ -168,6 +168,7 @@ export function createDevHost(): EveHost {
       eveLogFolder: () => () => Promise.resolve("Documentos/EVE/logs/Chatlogs"),
       eveMarket: () => ({ listen }),
       eveAlert: () => ({ listen }),
+      addonShortcut: () => ({ listen }),
       eveScan: () => ({ listen }),
       eveClients: () => ({ open: () => undefined, close: () => undefined }),
       eveClientsList: async () => [

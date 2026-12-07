@@ -27,12 +27,53 @@
           "label": "Portões com naves destruídas",
           "type": "toggle",
           "default": true
+        },
+        {
+          "id": "camps",
+          "label": "Portões perigosos agora",
+          "hint": "A lista de todo o New Eden, recolhida num título embaixo da rota.",
+          "type": "toggle",
+          "default": true
+        },
+        {
+          "id": "camps-open",
+          "label": "Lista de portões já aberta",
+          "hint": "Desligada, a lista começa recolhida e abre com um clique.",
+          "type": "toggle",
+          "default": false
+        },
+        {
+          "id": "camps-count",
+          "label": "Portões na lista",
+          "type": "range",
+          "default": 8,
+          "min": 3,
+          "max": 20,
+          "step": 1
+        },
+        {
+          "id": "mode",
+          "label": "Tipo de rota padrão",
+          "hint": "Vale para a rota nova escolhida no painel.",
+          "type": "choice",
+          "default": "safest",
+          "options": [
+            {
+              "value": "safest",
+              "label": "Mais segura"
+            },
+            {
+              "value": "shortest",
+              "label": "Mais curta"
+            }
+          ]
         }
       ]
     }
   ],
   "background": "background.html",
   "permissions": [
+    "shortcuts",
     "overlay"
   ],
   "theme": "eve",

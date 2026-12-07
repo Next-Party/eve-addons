@@ -2,6 +2,7 @@ import { eveHost } from "./index";
 
 export type {
   DesktopAddonOverlay,
+  DesktopAddonShortcut,
   DesktopEveAlert,
   DesktopEveChat,
   DesktopEveGameAlert,
@@ -21,6 +22,8 @@ export const desktopEveLogs = () => eveHost().desktop.eveLogs();
 export const desktopEveLogFolder = () => eveHost().desktop.eveLogFolder();
 export const desktopEveMarket = () => eveHost().desktop.eveMarket();
 export const desktopEveAlert = () => eveHost().desktop.eveAlert();
+/** O atalho `kind` do addon (o da rota é `route`); nulo fora do app ou num host que ainda não atende. */
+export const desktopAddonShortcut = (kind: string) => eveHost().desktop.addonShortcut?.(kind) ?? null;
 export const desktopEveScan = () => eveHost().desktop.eveScan();
 export const desktopEveClients = () => eveHost().desktop.eveClients();
 /** As janelas do EVE abertas agora; nulo fora do app ou num host que ainda não atende (a tela não mostra a lista). */
