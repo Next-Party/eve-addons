@@ -1,4 +1,5 @@
-import { useDeferredValue, useState } from "react";
+import clsx from "clsx";
+import { useDeferredValue, useMemo, useState } from "react";
 import { ApiError } from "@shared/host/api";
 import { useT } from "@shared/i18n";
 import { numberFormat } from "@shared/i18n/intl";
@@ -74,12 +75,20 @@ export function EveMarketView() {
 
 const CELL = "py-2 pr-3 text-right";
 const HEAD = "py-2 pr-3 font-semibold";
+const BEST = "font-bold text-success-400";
 
 function ItemPrices({ item }: { item: EveItem }) {
   const t = useT();
   const market = useEveMarket(item.id);
   const [everywhere, setEverywhere] = useState(false);
   const places = useEveMarketPlaces(everywhere ? item.id : null);
+  // Onde comprar mais barato (menor venda) e onde vender mais caro (maior compra).
+  const best = useMemo(() => {
+    const hubs = market.data?.hubs ?? [];
+    const sells = hubs.map((hub) => hub.sell).filter((value): value is number => value !== null);
+    const buys = hubs.map((hub) => hub.buy).filter((value): value is number => value !== null);
+    return { sell: sells.length ? Math.min(...sells) : null, buy: buys.length ? Math.max(...buys) : null };
+  }, [market.data]);
   const failed = (error: unknown) => <Notice tone="error">{error instanceof ApiError ? error.message : t("eve.marketFailed")}</Notice>;
 
   return (
@@ -89,24 +98,29 @@ function ItemPrices({ item }: { item: EveItem }) {
       {market.isError ? failed(market.error) : null}
       {market.data ? (
         <>
+          <p className="text-xs text-ink-500">{t("eve.marketBestHint")}</p>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="text-xs text-ink-500">
                 <tr>
                   <th className={HEAD}>{t("eve.marketHub")}</th>
                   <th className={`${HEAD} text-right`}>{t("eve.marketSell")}</th>
-                  <th className={`${HEAD} text-right`}>{t("eve.marketVolume")}</th>
+                  <th className={`${HEAD} text-right`}>{t("eve.marketSellVolume")}</th>
                   <th className={`${HEAD} text-right`}>{t("eve.marketBuy")}</th>
-                  <th className={`${HEAD} text-right`}>{t("eve.marketVolume")}</th>
+                  <th className={`${HEAD} text-right`}>{t("eve.marketBuyVolume")}</th>
                 </tr>
               </thead>
               <tbody className="tabular-nums">
                 {market.data.hubs.map((hub) => (
                   <tr key={hub.hub} className="border-t border-line text-ink-300">
                     <td className="py-2 pr-3 font-medium text-ink-100">{hub.hub}</td>
-                    <td className={CELL}>{isk(hub.sell)}</td>
+                    <td className={clsx(CELL, hub.sell !== null && hub.sell === best.sell && BEST)} title={hub.sell === best.sell ? t("eve.marketBestBuyHere") : undefined}>
+                      {isk(hub.sell)}
+                    </td>
                     <td className={CELL}>{amount(hub.sellVolume)}</td>
-                    <td className={CELL}>{isk(hub.buy)}</td>
+                    <td className={clsx(CELL, hub.buy !== null && hub.buy === best.buy && BEST)} title={hub.buy === best.buy ? t("eve.marketBestSellHere") : undefined}>
+                      {isk(hub.buy)}
+                    </td>
                     <td className={CELL}>{amount(hub.buyVolume)}</td>
                   </tr>
                 ))}
