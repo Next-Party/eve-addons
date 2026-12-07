@@ -21,7 +21,7 @@ Um addon também pode usar o que outro addon do EVE sabe, só pelo host e só co
 
 | Addon | Páginas | Permissões | O que lê e para onde vai |
 | --- | --- | --- | --- |
-| [`eve-gates`](addons/eve-gates/manifest.json): gate camps e rotas | interface, fundo, painel "Rota" | `overlay` | A rota que você confere vai ao servidor do NextParty, que cruza com as mortes do zKillboard. Nada é lido do PC. |
+| [`eve-gates`](addons/eve-gates/manifest.json): camps e rotas | interface, fundo, painel "Rota" | `overlay` | A rota que você confere vai ao servidor do NextParty, que cruza com as naves destruídas do zKillboard. Nada é lido do PC. |
 | [`eve-intel`](addons/eve-intel/manifest.json): alertas de intel | interface, fundo, painel "Alertas de intel" | `game.chatLogs`, `game.gameLogs`, `shortcuts`, `overlay` | Lê os logs de chat que o EVE grava no PC, só dos canais que você escolhe, e o log do jogo (ataque à nave, asteroide esgotado) se você ligar. Nenhuma conversa sai do PC: só o sistema em que você está vai ao servidor, para achar os vizinhos. Os avisos rápidos (atalhos) vão às redes de intel que você marcar. |
 | [`eve-local`](addons/eve-local/manifest.json): ThreatScan | interface, fundo, painel "ThreatScan" | `clipboard.onShortcut`, `shortcuts`, `overlay` | Lê a área de transferência só quando você aperta o atalho. Os nomes vão ao servidor, que acha os pilotos no EVE; o histórico de PvP vem direto do zKillboard pelo seu PC. As marcas e o histórico ficam neste PC. |
 | [`eve-clients`](addons/eve-clients/manifest.json): outras contas | interface, fundo | `game.windows`, `shortcuts` | Pede ao app as miniaturas das janelas do EVE abertas e traz para a frente a que você escolher. Nada sai do PC. |
