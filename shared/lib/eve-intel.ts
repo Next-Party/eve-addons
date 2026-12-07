@@ -15,6 +15,8 @@ export interface EveIntelReport {
   speaker: string;
   text: string;
   at: number;
+  /** "Limpo" (clr, clear): o sistema não tem mais ninguém. Tira os avisos de perigo dele e não toca som. */
+  clear?: boolean;
 }
 
 /** Aviso mais velho que isto não ajuda mais. */
@@ -33,12 +35,24 @@ const MAX_REPORTS = 10;
 /** "Limpo" e pergunta citam o sistema sem haver ninguém nele. */
 const NOT_A_THREAT = /\b(clr|clear|status|limpo)\b|\?\s*$/i;
 
+/** "Limpo" afirmado (não pergunta): encerra os avisos do sistema. */
+const CLEARED = /\b(clr|clear|limpo)\b/i;
+const QUESTION = /\?\s*$/;
+
 /**
  * O sistema próximo citado na mensagem; o mais perto, se houver mais de um. Vale o nome inteiro ou, nos nomes com
  * hífen, o começo com 3 letras ou mais e um número ("1DQ" para 1DQ1-A), se só um sistema próximo começa assim.
  */
 export function matchSystem(text: string, nearby: readonly EveNearbySystem[]): EveNearbySystem | null {
-  if (NOT_A_THREAT.test(text)) return null;
+  return NOT_A_THREAT.test(text) ? null : citedSystem(text, nearby);
+}
+
+/** O sistema que a mensagem diz que ficou limpo ("T5ZI-S clr"); nulo se não é isso. */
+export function clearedSystem(text: string, nearby: readonly EveNearbySystem[]): EveNearbySystem | null {
+  return CLEARED.test(text) && !QUESTION.test(text) ? citedSystem(text, nearby) : null;
+}
+
+function citedSystem(text: string, nearby: readonly EveNearbySystem[]): EveNearbySystem | null {
   const plain = ` ${text.toLowerCase().replace(/[*,.;:!()[\]>]/g, " ").replace(/\s+/g, " ")} `;
   const short = plain.split(" ").filter((word) => word.length >= 3 && /\d/.test(word));
   return nearby.reduce<EveNearbySystem | null>((best, entry) => {
@@ -83,9 +97,10 @@ export function readIntel(lines: readonly DesktopEveLine[], nearby: readonly Eve
   const known = [...nearby, ...ahead.filter((hop) => !nearby.some(({ system }) => system === hop.system))];
   return lines.flatMap((line) => {
     // O mapa inteiro decide a abreviação; o corte da distância vem depois.
-    const match = matchSystem(line.text, known);
+    const cleared = clearedSystem(line.text, known);
+    const match = cleared ?? matchSystem(line.text, known);
     return match && (match.jumps <= maxJumps || ahead.some(({ system }) => system === match.system))
-      ? [{ ...match, id: `${line.time}|${line.speaker}|${line.text}`, speaker: line.speaker, text: line.text, at: now }]
+      ? [{ ...match, id: `${line.time}|${line.speaker}|${line.text}`, speaker: line.speaker, text: line.text, at: now, ...(cleared ? { clear: true } : {}) }]
       : [];
   });
 }
@@ -188,7 +203,9 @@ export const useEveIntel = create<EveIntel>((set, get) => ({
     set((state) => {
       // O mesmo aviso chega por cada comunidade em comum.
       const fresh = reports.filter((report) => !state.reports.some(({ id }) => id === report.id));
-      const recent = [...fresh, ...state.reports].filter((report) => now - report.at < INTEL_TTL_MS).slice(0, MAX_REPORTS);
+      // "Limpo" encerra o que havia daquele sistema.
+      const cleared = new Set(fresh.filter((report) => report.clear).map((report) => report.system));
+      const recent = [...fresh, ...state.reports.filter((report) => !cleared.has(report.system))].filter((report) => now - report.at < INTEL_TTL_MS).slice(0, MAX_REPORTS);
       return fresh.length === 0 && recent.length === state.reports.length ? state : { reports: recent };
     }),
   reset: () => {

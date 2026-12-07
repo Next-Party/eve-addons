@@ -40,7 +40,7 @@ export interface EveRoutePanel {
 }
 
 /** Um aviso de intel como o painel dele mostra. */
-export type EveIntelPanelReport = Pick<EveIntelReport, "id" | "system" | "jumps" | "text" | "at">;
+export type EveIntelPanelReport = Pick<EveIntelReport, "id" | "system" | "jumps" | "text" | "at" | "clear">;
 
 /** O exemplo dos painéis (a prévia do editor do overlay e o modo de desenvolvimento). */
 export interface EvePanelSample {

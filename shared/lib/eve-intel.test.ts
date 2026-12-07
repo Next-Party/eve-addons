@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inAlertRange, intelAge, matchSystem, parsePilots, readIntel, routeAhead } from "./eve-intel";
+import { inAlertRange, intelAge, matchSystem, parsePilots, readIntel, routeAhead, useEveIntel } from "./eve-intel";
 
 const NEARBY = [
   { system: "1DQ1-A", jumps: 0 },
@@ -32,6 +32,17 @@ describe("matchSystem", () => {
   it("ignora sistema limpo, pergunta e texto comum", () => {
     for (const text of ["T5ZI-S clr", "1DQ1-A status?", "T5ZI-S?", "alguém viu a frota", "20 pessoas"]) expect(matchSystem(text, NEARBY)).toBeNull();
   });
+});
+
+it("limpo encerra o aviso do sistema, sem contar pergunta", () => {
+  const line = (text: string) => ({ channel: "Intel", time: text, speaker: "Batedor", text });
+  const [cleared] = readIntel([line("T5ZI-S clr")], NEARBY, 5, 1);
+  expect(cleared).toMatchObject({ system: "T5ZI-S", clear: true });
+  expect(readIntel([line("T5ZI-S clr?")], NEARBY, 5, 1)).toEqual([]);
+  const store = useEveIntel.getState();
+  store.addReports(readIntel([line("T5ZI-S Loki")], NEARBY, 5, 1), 1);
+  store.addReports([cleared!], 2);
+  expect(useEveIntel.getState().reports.map((report) => [report.system, report.clear === true])).toEqual([["T5ZI-S", true]]);
 });
 
 it("readIntel corta o que está longe, sem trocar a abreviação ambígua pelo mais perto", () => {

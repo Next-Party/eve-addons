@@ -22,8 +22,9 @@ export function AlertsPanel() {
       {shown.map((report) => {
         const age = intelAge(report.at, now);
         return (
-          <p key={report.id} className={clsx("truncate font-bold", age === null ? "text-danger-400" : "text-accent-300")}>
-            {report.jumps === null ? report.system : t("eve.intelReport", { system: report.system, jumps: report.jumps })} <span className="font-normal">{report.text}</span>
+          <p key={report.id} className={clsx("truncate font-bold", report.clear ? "text-ink-400" : age === null ? "text-danger-400" : "text-warning-400")}>
+            {report.jumps === null ? report.system : t("eve.intelReport", { system: report.system, jumps: report.jumps })}{" "}
+            <span className="font-normal">{report.clear ? t("eve.intelClear") : report.text}</span>
             {age === null ? null : <span className="font-normal text-ink-400"> · {t("eve.intelAge", { minutes: age })}</span>}
           </p>
         );

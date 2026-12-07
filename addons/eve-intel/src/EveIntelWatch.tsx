@@ -102,11 +102,13 @@ export function EveIntelWatch() {
         }
         const reports = readIntel(chat.lines, latest.current.nearby, maxJumps, now, latest.current.ahead);
         addReports(reports, now);
-        if (reports.length === 0) return;
-        const silent = reports.every((report) => muted.some((name) => name.toLowerCase() === report.system.toLowerCase()));
+        // "Limpo" não é ameaça: sem som e sem notificação.
+        const threats = reports.filter((report) => !report.clear);
+        if (threats.length === 0) return;
+        const silent = threats.every((report) => muted.some((name) => name.toLowerCase() === report.system.toLowerCase()));
         if (!silent) playNotificationSound();
         if (desktopPermission() === "granted") {
-          const closest = reports.reduce((best, report) => ((report.jumps ?? 0) < (best.jumps ?? 0) ? report : best));
+          const closest = threats.reduce((best, report) => ((report.jumps ?? 0) < (best.jumps ?? 0) ? report : best));
           new Notification(t("eve.intelAlert", { system: closest.system, jumps: closest.jumps ?? 0 }), { body: closest.text, tag: "eve-intel", silent });
         }
       } catch {
@@ -130,7 +132,7 @@ export function EveIntelWatch() {
 
   // Para os outros addons do EVE, pelo host: os sistemas que o intel citou (a rota do eve-gates marca) e onde a pessoa
   // está (o ThreatScan usa no alcance dos avisos). Os avisos da própria nave ("EVE") não são intel.
-  const intelSystems = useMemo(() => [...new Set(reports.filter((report) => report.speaker !== "EVE").map((report) => report.system))], [reports]);
+  const intelSystems = useMemo(() => [...new Set(reports.filter((report) => report.speaker !== "EVE" && !report.clear).map((report) => report.system))], [reports]);
   useShare(INTEL_SYSTEMS_KEY, intelSystems);
   const around = useMemo(() => ({ nearby: nearby ?? [], ahead: routeAhead(hops ?? [], system) }), [nearby, hops, system]);
   useShare(AROUND_KEY, around);

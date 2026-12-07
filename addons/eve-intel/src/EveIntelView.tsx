@@ -67,7 +67,7 @@ export function EveIntelView() {
                   .map((report) => (
                     <li key={report.id} className="flex items-start gap-3 rounded-[14px] border border-line-strong bg-base-850 px-4 py-2 text-sm">
                       <span
-                        className={`w-8 shrink-0 text-right text-lg leading-6 font-bold tabular-nums ${report.jumps === null ? "text-ink-500" : report.jumps <= 1 ? "text-danger-400" : report.jumps <= 3 ? "text-warning-400" : "text-ink-300"}`}
+                        className={`w-8 shrink-0 text-right text-lg leading-6 font-bold tabular-nums ${report.clear || report.jumps === null ? "text-ink-500" : report.jumps <= 1 ? "text-danger-400" : report.jumps <= 3 ? "text-warning-400" : "text-ink-300"}`}
                       >
                         {report.jumps ?? "—"}
                       </span>
@@ -75,6 +75,7 @@ export function EveIntelView() {
                         <p>
                           <span className="font-semibold text-ink-100">{report.system}</span>{" "}
                           {report.jumps === null ? null : <span className="text-xs text-ink-500">{t("eve.intelJumpsAway", { count: report.jumps })}</span>}
+                          {report.clear ? <span className="ml-2 rounded bg-base-800 px-1.5 text-xs text-ink-300">{t("eve.intelClear")}</span> : null}
                         </p>
                         <p className="break-words text-xs text-ink-300">{report.text}</p>
                       </div>

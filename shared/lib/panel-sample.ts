@@ -25,7 +25,7 @@ export function eveSampleState(now: number): EvePanelSample {
     },
     intel: [
       { id: "sample-1", system: "Kaaputenen", jumps: 2, text: "+3 neut gate", at: minutesAgo(1) },
-      { id: "sample-2", system: "Urlen", jumps: 5, text: "clr", at: minutesAgo(4) },
+      { id: "sample-2", system: "Urlen", jumps: 5, text: "clr", at: minutesAgo(4), clear: true },
     ],
     local: {
       status: "success",
