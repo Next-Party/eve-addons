@@ -1,39 +1,27 @@
 import { useEffect, useState } from "react";
 import { ApiError } from "@shared/host/api";
 import { desktopEveLogFolder, desktopEveLogs } from "@shared/host/desktop";
-import { desktopPermission, requestDesktopPermission } from "@shared/host/notify";
 import { useT } from "@shared/i18n";
 import { useEveIntel } from "@shared/lib/eve-intel";
 import { hasFleetAlerts } from "@shared/lib/app-features";
 import { formatRelativeTime } from "@shared/lib/format";
 import { useEveNearby } from "@shared/lib/queries-eve";
 import { Button } from "@shared/ui/Button";
-import { CloseIcon } from "@shared/ui/icons";
 import { Input } from "@shared/ui/Input";
 import { Notice } from "@shared/ui/Notice";
-import { ToggleRow } from "@shared/ui/ToggleRow";
-import { EveSystemInput } from "@shared/components/EveSystemInput";
+import { EveIntelChannels, EveIntelMuted, EveIntelShipAlerts, EveIntelWhere } from "@shared/components/EveIntelFields";
 import { OverlayShortcutRows } from "@shared/components/OverlayShortcutRows";
 import { FLEET_ALERTS, type FleetAlert, NoTargetsError, useFleetAlert } from "@shared/components/use-fleet-alert";
 
 /** Alertas de intel do EVE (ADR 0080): os canais vigiados, a distância e os avisos recentes. Quem lê é a página de fundo (EveIntelWatch). */
 export function EveIntelView() {
   const t = useT();
-  const { channels, maxJumps, manualSystem, muted, found, available, system, reports, configure } = useEveIntel();
+  const { manualSystem, found, available, system, reports } = useEveIntel();
   const [inApp, setInApp] = useState<boolean | null>(null);
   useEffect(() => setInApp(desktopEveLogs() !== null), []);
   const [folder, setFolder] = useState("");
   useEffect(() => void desktopEveLogFolder()?.().then(setFolder), []);
-  const [typed, setTyped] = useState(manualSystem);
-  const [quiet, setQuiet] = useState("");
   const nearby = useEveNearby(system ?? (manualSystem || null));
-  // O canal escolhido continua na lista, mesmo sem log hoje.
-  const choices = [...new Set([...available, ...channels])].sort();
-
-  function toggle(channel: string) {
-    if (desktopPermission() === "default") void requestDesktopPermission();
-    configure({ channels: channels.includes(channel) ? channels.filter((item) => item !== channel) : [...channels, channel] });
-  }
 
   return (
     <main className="min-w-0 flex-1 overflow-y-auto p-6">
@@ -89,70 +77,15 @@ export function EveIntelView() {
               </ul>
             </section>
 
-            <section className="flex flex-col gap-3">
-              <h2 className="text-base font-semibold text-ink-100">{t("eve.intelWhere")}</h2>
-              {system ? (
-                <p className="text-sm text-ink-200">{t("eve.intelSystem", { system })}</p>
-              ) : (
-                <form
-                  className="flex flex-wrap items-end gap-3"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    configure({ manualSystem: typed.trim() });
-                  }}
-                >
-                  <EveSystemInput label={t("eve.intelManual")} value={typed} onChange={(event) => setTyped(event.target.value)} placeholder="Jita" />
-                  <Button type="submit" variant="secondary">
-                    {t("eve.intelUse")}
-                  </Button>
-                </form>
-              )}
+            <EveIntelWhere system={system}>
               {nearby.isError ? <Notice tone="error">{nearby.error instanceof ApiError ? nearby.error.message : t("eve.intelNearbyFailed")}</Notice> : null}
-              <label className="flex items-center gap-3 text-sm text-ink-300">
-                {t("eve.intelJumps", { count: maxJumps })}
-                <input type="range" min={0} max={10} value={maxJumps} onChange={(event) => configure({ maxJumps: Number(event.target.value) })} className="w-48 accent-brand-500" />
-              </label>
-            </section>
+            </EveIntelWhere>
 
-            <section className="flex flex-col gap-3">
-              <h2 className="text-base font-semibold text-ink-100">{t("eve.intelChannels")}</h2>
-              {choices.length === 0 ? <p className="text-sm text-ink-400">{t("eve.intelChannelsEmpty")}</p> : null}
-              <div className="flex flex-wrap gap-2">
-                {choices.map((channel) => (
-                  <Button key={channel} size="sm" variant={channels.includes(channel) ? "primary" : "secondary"} aria-pressed={channels.includes(channel)} onClick={() => toggle(channel)}>
-                    {channel}
-                  </Button>
-                ))}
-              </div>
-            </section>
+            <EveIntelChannels available={available} />
 
             <FleetAlerts />
 
-
-            <section className="flex flex-col gap-3">
-              <h2 className="text-base font-semibold text-ink-100">{t("eve.intelMuted")}</h2>
-              <p className="text-sm text-ink-500">{t("eve.intelMutedLead")}</p>
-              <form
-                className="flex flex-wrap items-end gap-3"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  if (quiet.trim()) configure({ muted: [...new Set([...muted, quiet.trim()])] });
-                  setQuiet("");
-                }}
-              >
-                <EveSystemInput label={t("eve.intelMutedSystem")} value={quiet} onChange={(event) => setQuiet(event.target.value)} placeholder="Jita" />
-                <Button type="submit" variant="secondary">
-                  {t("eve.intelMute")}
-                </Button>
-              </form>
-              <div className="flex flex-wrap gap-2">
-                {muted.map((name) => (
-                  <Button key={name} size="sm" variant="secondary" aria-label={t("eve.intelUnmute", { system: name })} title={t("eve.intelUnmute", { system: name })} onClick={() => configure({ muted: muted.filter((other) => other !== name) })}>
-                    {name} <CloseIcon size={12} />
-                  </Button>
-                ))}
-              </div>
-            </section>
+            <EveIntelMuted />
           </>
         ) : null}
         <p className="text-xs text-ink-600">{t("eve.credit")}</p>
@@ -202,12 +135,7 @@ function FleetAlerts() {
         );
       })}
       {result ? <Notice tone={result.error ? "error" : undefined}>{result.error ?? t("eve.fleetSent")}</Notice> : null}
-      {hasFleetAlerts() ? (
-        <>
-          <ToggleRow label={t("eve.attackedToggle")} description={t("eve.attackedDescription")} checked={settings.attacked} onChange={(attacked) => settings.configure({ attacked })} />
-          <ToggleRow label={t("eve.depletedToggle")} description={t("eve.depletedDescription")} checked={settings.depleted} onChange={(depleted) => settings.configure({ depleted })} />
-        </>
-      ) : null}
+      {hasFleetAlerts() ? <EveIntelShipAlerts /> : null}
     </section>
   );
 }

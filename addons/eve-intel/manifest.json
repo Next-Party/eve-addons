@@ -31,6 +31,33 @@
           "type": "toggle",
           "default": true,
           "hint": "O sistema que alguém disse estar limpo, em cinza, até sair da lista."
+        },
+        {
+          "id": "distance",
+          "label": "Mostrar a distância em saltos",
+          "type": "toggle",
+          "default": true
+        },
+        {
+          "id": "age",
+          "label": "Mostrar há quanto tempo",
+          "type": "toggle",
+          "default": true,
+          "hint": "A idade aparece depois de 5 minutos, em degraus."
+        },
+        {
+          "id": "settings",
+          "label": "Ajustes no card",
+          "type": "toggle",
+          "default": true,
+          "hint": "O título recolhível embaixo dos alertas. O atalho de abrir os alertas no jogo abre mesmo com esta desligada."
+        },
+        {
+          "id": "settings-open",
+          "label": "Ajustes já abertos",
+          "type": "toggle",
+          "default": false,
+          "hint": "Ligada, o card fica na tela mesmo sem alertas, com os Ajustes abertos."
         }
       ]
     }
@@ -65,6 +92,15 @@
         "es": "Aviso rápido: actividad sospechosa"
       },
       "default": "Ctrl+Alt+KeyG"
+    },
+    {
+      "id": "open",
+      "label": {
+        "pt-BR": "Abrir os alertas no jogo",
+        "en": "Open Intel Alerts in the Game",
+        "es": "Abrir las alertas en el juego"
+      },
+      "default": "Ctrl+Alt+KeyI"
     }
   ]
 }

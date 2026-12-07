@@ -1,34 +1,144 @@
+import { EveIntelChannels, EveIntelMuted, EveIntelShipAlerts, EveIntelWhere } from "@shared/components/EveIntelFields";
 import { PanelBody } from "@shared/components/PanelBody";
+import { desktopOverlayInteract } from "@shared/host/desktop";
 import { useT } from "@shared/i18n";
-import { intelAge } from "@shared/lib/eve-intel";
+import { hasFleetAlerts } from "@shared/lib/app-features";
+import { intelAge, shownIntelReports } from "@shared/lib/eve-intel";
 import type { EveIntelPanelReport } from "@shared/lib/eve-watch";
-import { usePanelOption, usePanelState } from "@shared/lib/panel";
+import { useMessages } from "@shared/lib/page-messages";
+import { isPreview, usePanelOption, usePanelState } from "@shared/lib/panel";
 import { useNow } from "@shared/lib/use-now";
 import clsx from "clsx";
-import { INTEL_MESSAGE, type IntelLive } from "./intel-live";
+import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import { INTEL_MESSAGE, INTEL_OPEN, type IntelLive } from "./intel-live";
 
-/** O painel dos alertas de intel sobre o jogo: os avisos perto, os novos primeiro, com a idade de cada um. */
+/**
+ * O painel dos alertas de intel sobre o jogo: os avisos perto, os novos primeiro, com a idade de cada um, e embaixo os
+ * Ajustes recolhidos (canais, onde a pessoa está, alcance, silêncio e avisos da nave), para não precisar trocar de
+ * janela. As redes de intel e o que é grande ficam na interface.
+ */
 export function AlertsPanel() {
   const t = useT();
   const live = usePanelState<IntelLive>(INTEL_MESSAGE, (sample) => ({ found: true, available: [], system: null, reports: sample.intel.map((report) => ({ ...report, speaker: "" })) }));
-  // Quantos e se o "limpo" aparece: opções do painel no cartão do overlay (o resto fica na interface).
+  const preview = useMemo(isPreview, []);
+  // Opções do painel no cartão do overlay.
   const count = usePanelOption("count", 3);
   const showClear = usePanelOption("clear", true);
-  const shown: EveIntelPanelReport[] = (live?.reports ?? []).filter((report) => showClear || !report.clear).slice(0, count);
+  const showDistance = usePanelOption("distance", true);
+  const showAge = usePanelOption("age", true);
+  const showSettings = usePanelOption("settings", true);
+  const settingsOpenByDefault = usePanelOption("settings-open", false);
+
+  // Abertos ou fechados pela pessoa; até ela mexer, vale a opção. `grab`: abertos pelo atalho, com a pessoa ainda no
+  // jogo, então o painel pede o teclado (pelo clique, o kit pede ao entrar num campo).
+  const [openState, setOpenState] = useState<boolean | null>(null);
+  const [grab, setGrab] = useState(false);
+  // A prévia do cartão de opções não muda dados: sem Ajustes.
+  const open = !preview && (openState ?? settingsOpenByDefault);
+  function setOpen(next: boolean, byShortcut = false) {
+    setOpenState(next);
+    setGrab(next && byShortcut);
+  }
+  // O atalho (a página de fundo ouve e avisa): abre os Ajustes com o teclado ou, se já estavam abertos, fecha.
+  useMessages((message) => {
+    if (message.type === INTEL_OPEN && !preview) setOpen(!open, true);
+  });
+
+  const shown: EveIntelPanelReport[] = shownIntelReports(live?.reports ?? [], showClear, count);
   const now = useNow(30_000, shown.length > 0);
-  if (shown.length === 0) return null;
+  // Sem alerta, o card some; com os Ajustes abertos, fica, senão não haveria onde mexer.
+  if (shown.length === 0 && !open) return null;
   return (
     <PanelBody label={t("eve.hudIntel")}>
+      {shown.length === 0 ? <p className="text-ink-400">{t("eve.hudIntelEmpty")}</p> : null}
       {shown.map((report) => {
+        // A cor segue a idade mesmo com ela escondida: o alerta novo continua em vermelho.
         const age = intelAge(report.at, now);
         return (
           <p key={report.id} className={clsx("truncate font-bold", report.clear ? "text-ink-400" : age === null ? "text-danger-400" : "text-warning-400")}>
-            {report.jumps === null ? report.system : t("eve.intelReport", { system: report.system, jumps: report.jumps })}{" "}
+            {report.jumps === null || !showDistance ? report.system : t("eve.intelReport", { system: report.system, jumps: report.jumps })}{" "}
             <span className="font-normal">{report.clear ? t("eve.intelClear") : report.text}</span>
-            {age === null ? null : <span className="font-normal text-ink-400"> · {t("eve.intelAge", { minutes: age })}</span>}
+            {age === null || !showAge ? null : <span className="font-normal text-ink-400"> · {t("eve.intelAge", { minutes: age })}</span>}
           </p>
         );
       })}
+      {!preview && (showSettings || open) ? (
+        <IntelSettings open={open} grab={grab} available={live?.available ?? []} system={live?.system ?? null} onToggle={() => setOpen(!open)} onClose={() => setOpen(false)} />
+      ) : null}
     </PanelBody>
+  );
+}
+
+/**
+ * Os Ajustes recolhidos num título embaixo dos alertas: aberto, cresce para baixo, sem tirar os alertas da vista.
+ * Aberto pelo atalho (`grab`), pede o teclado, põe o foco no primeiro campo e devolve ao fechar; voltar ao jogo (a
+ * janela perde o foco) fecha, como a rota.
+ */
+function IntelSettings({
+  open,
+  grab,
+  available,
+  system,
+  onToggle,
+  onClose,
+}: {
+  open: boolean;
+  grab: boolean;
+  available: readonly string[];
+  system: string | null;
+  onToggle: () => void;
+  onClose: () => void;
+}) {
+  const t = useT();
+  const bodyId = useId();
+  const body = useRef<HTMLDivElement>(null);
+
+  // Sair do campo devolve ao jogo o teclado que o kit pediu; o que o painel pediu (`grab`) volta no efeito abaixo.
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = () => {
+      (document.activeElement as HTMLElement | null)?.blur();
+      onClose();
+    };
+  });
+
+  useEffect(() => {
+    if (!grab) return;
+    desktopOverlayInteract(true);
+    const first = body.current?.querySelector("input");
+    first?.focus();
+    first?.select();
+    const leave = () => close.current();
+    window.addEventListener("blur", leave);
+    return () => {
+      window.removeEventListener("blur", leave);
+      desktopOverlayInteract(false);
+    };
+  }, [grab]);
+
+  function onKeyDown(event: KeyboardEvent) {
+    if (event.key === "Escape" && !event.defaultPrevented) close.current();
+  }
+
+  return (
+    <div className="mt-1 border-t border-line pt-1">
+      <button type="button" aria-expanded={open} aria-controls={bodyId} onClick={onToggle} className="flex w-full items-center gap-1.5 text-left font-semibold text-ink-300 hover:text-ink-100">
+        <span aria-hidden="true" className={clsx("inline-block transition-transform", open && "rotate-90")}>
+          ▸
+        </span>
+        <span className="min-w-0 flex-1 truncate">{t("eve.intelSettings")}</span>
+      </button>
+      {open ? (
+        <div ref={body} id={bodyId} onKeyDown={onKeyDown} className="mt-1 flex flex-col gap-2 select-text">
+          <EveIntelWhere compact system={system} />
+          <EveIntelChannels compact available={available} />
+          <EveIntelMuted compact />
+          {hasFleetAlerts() ? <EveIntelShipAlerts compact /> : null}
+          <button type="button" onClick={() => close.current()} className="self-end rounded px-2 py-1 text-xs text-ink-400 hover:text-ink-100">
+            {t("eve.intelSettingsClose")}
+          </button>
+        </div>
+      ) : null}
+    </div>
   );
 }

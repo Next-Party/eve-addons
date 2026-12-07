@@ -225,3 +225,28 @@ export function parsePilots(text: string): string[] {
   });
   return [...new Set(names)].filter((name) => name.length >= 3 && name.length <= 37 && name !== "EVE System");
 }
+
+/** Os canais que dá para marcar: os com log recente e os já escolhidos (o escolhido fica na lista, mesmo sem log hoje). */
+export function intelChannelChoices(available: readonly string[], chosen: readonly string[]): string[] {
+  return [...new Set([...available, ...chosen])].sort();
+}
+
+/** Marca o canal, ou desmarca se já estava. */
+export function toggleIntelChannel(chosen: readonly string[], channel: string): string[] {
+  return chosen.includes(channel) ? chosen.filter((item) => item !== channel) : [...chosen, channel];
+}
+
+/**
+ * Silencia o sistema digitado. Sem diferença de maiúsculas: quem lê compara assim, e "jita" repetido de "Jita" só
+ * ocuparia a lista.
+ */
+export function muteIntelSystem(muted: readonly string[], typed: string): string[] {
+  const name = typed.trim();
+  if (!name || muted.some((other) => other.toLowerCase() === name.toLowerCase())) return [...muted];
+  return [...muted, name];
+}
+
+/** Os alertas que o painel sobre o jogo mostra: sem os "limpo" se a pessoa não quer, até `count`. */
+export function shownIntelReports<T extends Pick<EveIntelReport, "clear">>(reports: readonly T[], showClear: boolean, count: number): T[] {
+  return reports.filter((report) => showClear || !report.clear).slice(0, Math.max(0, count));
+}

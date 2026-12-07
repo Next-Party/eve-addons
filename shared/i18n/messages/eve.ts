@@ -392,6 +392,9 @@ export default defineMessages({
     campsFailed: "Não foi possível carregar os camps.",
     notLive: "Os dados ao vivo estão atrasados. Não dá para dizer que o caminho está livre.",
     killSource: "Naves destruídas segundo o zKillboard. Um camp que ainda não destruiu nenhuma nave não aparece.",
+    intelSettings: "Ajustes",
+    intelSettingsClose: "Fechar",
+    intelSystemShort: "Você está em {system}.",
   },
   en: {
     add: "Add Character",
@@ -773,6 +776,9 @@ export default defineMessages({
     campsFailed: "Couldn't load the camps.",
     notLive: "Live data is behind. We can't say the way is clear.",
     killSource: "Kills from zKillboard. A camp that hasn't killed anyone yet won't show up.",
+    intelSettings: "Settings",
+    intelSettingsClose: "Close",
+    intelSystemShort: "You're in {system}.",
   },
   es: {
     add: "Añadir personaje",
@@ -1154,5 +1160,8 @@ export default defineMessages({
     campsFailed: "No se pudieron cargar los camps.",
     notLive: "Los datos en vivo están atrasados. No podemos decir que el camino esté libre.",
     killSource: "Naves destruidas según zKillboard. Un camp que aún no destruyó ninguna nave no aparece.",
+    intelSettings: "Ajustes",
+    intelSettingsClose: "Cerrar",
+    intelSystemShort: "Estás en {system}.",
   },
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inAlertRange, intelAge, matchSystem, parsePilots, readIntel, routeAhead, useEveIntel } from "./eve-intel";
+import { inAlertRange, intelAge, intelChannelChoices, matchSystem, muteIntelSystem, parsePilots, readIntel, routeAhead, shownIntelReports, toggleIntelChannel, useEveIntel } from "./eve-intel";
 
 const NEARBY = [
   { system: "1DQ1-A", jumps: 0 },
@@ -94,5 +94,29 @@ describe("inAlertRange", () => {
     expect(inAlertRange("Uedama", 10, around)).toBe(true);
     expect(inAlertRange("Hatakani", 3, around)).toBe(true);
     expect(inAlertRange("Tama", 10, around)).toBe(false);
+  });
+});
+
+describe("ajustes do intel", () => {
+  it("lista os canais com log e os escolhidos, sem repetir, em ordem", () => {
+    expect(intelChannelChoices(["Intel.B", "Intel.A"], ["Intel.C", "Intel.A"])).toEqual(["Intel.A", "Intel.B", "Intel.C"]);
+  });
+
+  it("marca e desmarca o canal", () => {
+    expect(toggleIntelChannel(["A"], "B")).toEqual(["A", "B"]);
+    expect(toggleIntelChannel(["A", "B"], "A")).toEqual(["B"]);
+  });
+
+  it("silencia o sistema digitado uma vez só, sem espaço em volta e sem diferença de maiúsculas", () => {
+    expect(muteIntelSystem(["Jita"], "  Amarr ")).toEqual(["Jita", "Amarr"]);
+    expect(muteIntelSystem(["Jita"], "jita")).toEqual(["Jita"]);
+    expect(muteIntelSystem(["Jita"], "   ")).toEqual(["Jita"]);
+  });
+
+  it("o painel tira os limpo se pedido e corta na quantidade", () => {
+    const reports = [{ id: "1" }, { id: "2", clear: true }, { id: "3" }, { id: "4" }];
+    expect(shownIntelReports(reports, true, 3).map(({ id }) => id)).toEqual(["1", "2", "3"]);
+    expect(shownIntelReports(reports, false, 3).map(({ id }) => id)).toEqual(["1", "3", "4"]);
+    expect(shownIntelReports(reports, false, 0)).toEqual([]);
   });
 });

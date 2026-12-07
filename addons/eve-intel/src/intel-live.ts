@@ -10,3 +10,12 @@ export interface IntelLive {
   system: string | null;
   reports: EveIntelReport[];
 }
+
+/** O atalho "open" foi apertado: o painel abre os Ajustes já com o teclado, ou fecha se já estavam abertos. */
+export const INTEL_OPEN = "intel.open";
+
+/**
+ * A tecla padrão do atalho "open", a mesma do manifesto. O store de atalhos do host só conhece os ids antigos; o host
+ * novo ignora esta e usa a que a pessoa escolheu, e o antigo registra esta.
+ */
+export const OPEN_SHORTCUT = "Ctrl+Alt+KeyI";
