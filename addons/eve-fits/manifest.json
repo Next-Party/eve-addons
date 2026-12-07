@@ -17,6 +17,13 @@
       },
       "settings": [
         {
+          "id": "always",
+          "label": "Sempre à mostra",
+          "hint": "Fica na tela como os outros painéis, sem esperar o atalho.",
+          "type": "toggle",
+          "default": false
+        },
+        {
           "id": "list",
           "label": "Lista ao abrir",
           "hint": "Do servidor: o último escolhido no painel, ou o primeiro.",

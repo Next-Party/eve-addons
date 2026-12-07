@@ -13,7 +13,7 @@ import { CloseIcon } from "@shared/ui/icons";
 import { Input } from "@shared/ui/Input";
 import { type FormEvent, Fragment, type KeyboardEvent, type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
 import { groupFits, nameFit, searchFits, startingList } from "./eve-fit";
-import { FITS_CLOSE, FITS_OPEN } from "./FitsWatch";
+import { FITS_CLOSE, FITS_OPEN, FITS_PINNED } from "./FitsWatch";
 
 /** Os campos no tamanho do painel, como os da rota. */
 const COMPACT_INPUT = "h-8! rounded-md! px-2! text-xs!";
@@ -42,15 +42,20 @@ const close = () => sendTo("background", { type: FITS_CLOSE });
 
 /**
  * As builds sobre o jogo: procurar, ver, copiar para importar no jogo e guardar uma nova, sem trocar de janela. Fica
- * fechado (vazio, e o motor esconde) até o atalho; voltar ao jogo fecha, como o mercado.
+ * fechado (vazio, e o motor esconde) até o atalho; voltar ao jogo fecha, como o mercado. Com "Sempre à mostra", ou num
+ * app sem o atalho, fica fixo na tela como os outros painéis.
  */
 export function FitsPanel() {
   const preview = useMemo(isPreview, []);
-  const open = useFromBackground(FITS_OPEN, false) || preview;
-  return open ? <FitsCard preview={preview} /> : null;
+  const always = usePanelOption("always", false);
+  const pinned = useFromBackground(FITS_PINNED, false) || always;
+  const open = useFromBackground(FITS_OPEN, false);
+  if (preview) return <FitsCard preview pinned={false} />;
+  // Aberto pelo atalho ganha o mouse e o teclado; fixo, não (o clique num campo pede o teclado).
+  return open || pinned ? <FitsCard preview={false} pinned={pinned && !open} /> : null;
 }
 
-function FitsCard({ preview }: { preview: boolean }) {
+function FitsCard({ preview, pinned }: { preview: boolean; pinned: boolean }) {
   const t = useT();
   const communities = useCommunities().data;
   // Opções do painel no cartão do overlay.
@@ -66,7 +71,7 @@ function FitsCard({ preview }: { preview: boolean }) {
   // Aberto pelo atalho, a pessoa ainda está no jogo: o painel pega o mouse e o teclado e põe o foco na busca. Devolve ao
   // fechar; a janela perder o foco (voltou ao jogo) fecha.
   useEffect(() => {
-    if (preview) return;
+    if (preview || pinned) return;
     desktopOverlayInteract(true);
     const focusSearch = () => {
       if (document.activeElement === document.body || document.activeElement === null) searchField.current?.focus();
@@ -80,13 +85,13 @@ function FitsCard({ preview }: { preview: boolean }) {
       window.removeEventListener("blur", close);
       desktopOverlayInteract(false);
     };
-  }, [preview]);
+  }, [preview, pinned]);
 
   function onKeyDown(event: KeyboardEvent) {
     if (event.key !== "Escape" || event.defaultPrevented) return;
     // Esc primeiro sai da colagem; de novo, fecha o painel.
     if (adding) setAdding(false);
-    else close();
+    else if (!pinned) close();
   }
 
   return (
@@ -111,7 +116,7 @@ function FitsCard({ preview }: { preview: boolean }) {
               </option>
             ))}
           </select>
-          {preview ? null : (
+          {preview || pinned ? null : (
             <Button size="icon" variant="ghost" aria-label={t("eve.fitsPanelClose")} title={t("eve.fitsPanelClose")} onClick={close} className="size-8! rounded-md!">
               <CloseIcon size={14} />
             </Button>

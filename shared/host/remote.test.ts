@@ -88,6 +88,14 @@ describe("connectRemote", () => {
     expect(requests().at(-1)).toMatchObject({ name: "clipboard.stop" });
   });
 
+  it("o atalho do addon diz se o app o registrou: o app antigo responde que não", async () => {
+    fakeBridge({ ...BASE, "shortcuts.listen": () => false });
+    const { host } = await connectRemote({ addon: "eve-fits", role: "background" });
+    const onSupported = vi.fn();
+    host.desktop.addonShortcut!("open")!.listen(["Control+Alt+F"], () => undefined, onSupported);
+    await vi.waitFor(() => expect(onSupported).toHaveBeenCalledWith(false));
+  });
+
   it("o atalho do addon pelo nome: liga com o kind, só o aperto dele chama, e parar desliga no host", async () => {
     const { deliver, requests } = fakeBridge({ ...BASE, "shortcuts.listen": () => true, "shortcuts.stop": () => null });
     const { host } = await connectRemote({ addon: "eve-gates", role: "background" });

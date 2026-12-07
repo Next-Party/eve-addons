@@ -54,8 +54,11 @@ export interface DesktopEveMarket {
  * addon sem função própria no host; o pedido é o mesmo `shortcuts.listen` do mercado, com outro `kind`.
  */
 export interface DesktopAddonShortcut {
-  /** A cada aperto; devolve a função que desliga. */
-  listen(accelerators: string[], onPress: () => void): () => void;
+  /**
+   * A cada aperto; devolve a função que desliga. `onSupported` diz se o app registrou mesmo o atalho: um app antigo, sem
+   * o canal por nome, responde que não (e o addon mostra o que o atalho abriria de outro jeito).
+   */
+  listen(accelerators: string[], onPress: () => void, onSupported?: (supported: boolean) => void): () => void;
 }
 
 export interface DesktopEveAlert {
