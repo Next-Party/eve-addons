@@ -5,6 +5,7 @@ import { ApiError } from "./api";
 import type { PageIdentity } from "./connect";
 import type {
   DesktopEveChat,
+  EveAddonShortcutsState,
   EveHost,
   EveHostCommunity,
   EveHostConnectionProvider,
@@ -105,7 +106,9 @@ export async function connectRemote(page: PageIdentity, allowedOrigins?: string[
     ask<UserInfo>("user").catch((): UserInfo => ({ id: null, communities: [], providers: [], modules: [] })),
     ask<EveLocale>("locale").catch((): EveLocale => "pt-BR"),
     // Sem a permissão "shortcuts" o host recusaria (e anotaria no log): nem pede, e valem os padrões, só para mostrar.
-    mayRequest(page.addon, "shortcuts") ? ask<{ shortcuts: Record<string, string>; defaults: Record<string, string> }>("shortcuts.get").catch(() => null) : Promise.resolve(null),
+    mayRequest(page.addon, "shortcuts")
+      ? ask<{ shortcuts: Record<string, string>; defaults: Record<string, string>; own?: Record<string, string>; ownDefaults?: Record<string, string> }>("shortcuts.get").catch(() => null)
+      : Promise.resolve(null),
   ]);
 
   const useLocaleStore = create<{ locale: EveLocale }>(() => ({ locale: LOCALES.includes(locale) ? locale : "pt-BR" }));
@@ -129,6 +132,18 @@ export async function connectRemote(page: PageIdentity, allowedOrigins?: string[
     assign: (id, accelerator) => {
       set({ [id]: accelerator } as Partial<EveOverlayShortcutsState>);
       void ask("shortcuts.set", { id, accelerator }).catch(() => undefined);
+    },
+  }));
+
+  // Os atalhos do manifesto deste addon: só o host novo responde `own`. Sem ele, a página fica com a lista fixa.
+  const own = textRecord(shortcuts?.own);
+  const useOwnShortcuts = create<EveAddonShortcutsState>((set, get) => ({
+    supported: own !== null,
+    keys: own ?? {},
+    defaults: textRecord(shortcuts?.ownDefaults) ?? {},
+    assign: (id, accelerator) => {
+      set({ keys: { ...get().keys, [id]: accelerator } });
+      void ask("shortcuts.set", { own: id, accelerator }).catch(() => undefined);
     },
   }));
 
@@ -292,6 +307,7 @@ export async function connectRemote(page: PageIdentity, allowedOrigins?: string[
       defaultOverlayShortcuts: defaults,
       toElectron,
       useOverlayShortcuts: useShortcuts as unknown as EveOverlayShortcutsStore,
+      useAddonShortcuts: useOwnShortcuts,
     },
     useVoiceConnectionStore: useVoice as unknown as EveVoiceStore,
     useLocale: () => useLocaleStore((state) => state.locale),
@@ -325,6 +341,12 @@ export async function connectRemote(page: PageIdentity, allowedOrigins?: string[
   };
 
   return { host, pages };
+}
+
+/** Um objeto `{ id: tecla }` do host, só com textos; nulo se o host não mandou (o antigo). */
+function textRecord(value: unknown): Record<string, string> | null {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
+  return Object.fromEntries(Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
 }
 
 function subscribeVisibility(onChange: () => void): () => void {

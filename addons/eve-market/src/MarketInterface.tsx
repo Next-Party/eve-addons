@@ -1,4 +1,4 @@
-import { OverlayShortcutRows } from "@shared/components/OverlayShortcutRows";
+import { AddonShortcutRows } from "@shared/components/AddonShortcutRows";
 import { useT } from "@shared/i18n";
 import { EveMarketView } from "./EveMarketView";
 
@@ -11,7 +11,7 @@ export function MarketInterface() {
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-6 pb-8">
         <h2 className="text-base font-semibold text-ink-100">{t("eve.shortcutsTitle")}</h2>
         <div className="max-w-md">
-          <OverlayShortcutRows ids={["market"]} />
+          <AddonShortcutRows />
         </div>
       </div>
     </div>

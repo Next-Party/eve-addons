@@ -164,6 +164,25 @@ export interface EveOverlayShortcutsStore {
   getState(): EveOverlayShortcutsState;
 }
 
+/**
+ * Os atalhos que o próprio addon declara no manifesto (`shortcuts`), pelo id. O host novo responde com eles no
+ * `shortcuts.get` (`own` e `ownDefaults`) e guarda a troca pelo `shortcuts.set` com `{ own: id }`.
+ */
+export interface EveAddonShortcutsState {
+  /** O host guarda esses atalhos. Falso no host antigo: vale a lista fixa (`OverlayShortcut`) ou o padrão do manifesto. */
+  supported: boolean;
+  /** A tecla de cada atalho declarado, como o host tem agora. */
+  keys: Readonly<Record<string, string>>;
+  /** A tecla padrão de cada um, a do manifesto. */
+  defaults: Readonly<Record<string, string>>;
+  assign: (id: string, accelerator: string) => void;
+}
+
+export interface EveAddonShortcutsStore {
+  <Selected>(selector: (state: EveAddonShortcutsState) => Selected): Selected;
+  getState(): EveAddonShortcutsState;
+}
+
 export interface EveVoiceHotkeysStore {
   <Selected>(selector: (state: { setRecording: (recording: boolean) => void }) => Selected): Selected;
 }
@@ -177,6 +196,8 @@ export interface EveHostHotkeys {
   /** O atalho no formato que o app registra no Windows; vazio se não servir. */
   toElectron(accelerator: string): string;
   useOverlayShortcuts: EveOverlayShortcutsStore;
+  /** Os atalhos do manifesto deste addon. Opcional: o host que ainda não tem fica com a lista fixa. */
+  useAddonShortcuts?: EveAddonShortcutsStore;
 }
 
 export interface EveHostAccount {

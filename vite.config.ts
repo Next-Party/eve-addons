@@ -34,6 +34,19 @@ function addonPermissions(): Record<string, string[]> {
   );
 }
 
+/**
+ * Os atalhos do manifesto de cada addon (`shortcuts`): a interface mostra o nome e a tecla padrão de cada um
+ * (shared/host/declared-shortcuts.ts). O manifesto não chega à página pelo host.
+ */
+function addonShortcuts(): Record<string, unknown[]> {
+  return Object.fromEntries(
+    addons().map((id) => {
+      const manifest = JSON.parse(readFileSync(join(addonsDir, id, "manifest.json"), "utf8")) as { shortcuts?: unknown };
+      return [id, Array.isArray(manifest.shortcuts) ? manifest.shortcuts : []];
+    }),
+  );
+}
+
 /** O manifesto vai junto com as páginas: quem hospeda lê dist/<addon>/manifest.json. */
 function manifests(): Plugin {
   return {
@@ -53,7 +66,7 @@ export default defineConfig({
   base: "./",
   publicDir: join(root, "public"),
   plugins: [react(), tailwindcss(), manifests()],
-  define: { __ADDON_PERMISSIONS__: JSON.stringify(addonPermissions()) },
+  define: { __ADDON_PERMISSIONS__: JSON.stringify(addonPermissions()), __ADDON_SHORTCUTS__: JSON.stringify(addonShortcuts()) },
   resolve: { alias: { "@shared": resolve(root, "shared") } },
   server: { port: 5180, fs: { allow: [root] } },
   build: {
