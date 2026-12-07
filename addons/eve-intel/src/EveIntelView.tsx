@@ -57,6 +57,37 @@ export function EveIntelView() {
               </div>
             ) : null}
 
+            {/* O que está perto agora vem primeiro; a configuração fica embaixo. Mais perto primeiro, depois o mais novo. */}
+            <section className="flex flex-col gap-3">
+              <h2 className="text-base font-semibold text-ink-100">{t("eve.intelReports")}</h2>
+              {reports.length === 0 ? <p className="text-sm text-ink-400">{t("eve.intelReportsEmpty")}</p> : null}
+              <ul className="flex flex-col gap-2">
+                {[...reports]
+                  .sort((a, b) => (a.jumps ?? 99) - (b.jumps ?? 99) || b.at - a.at)
+                  .map((report) => (
+                    <li key={report.id} className="flex items-start gap-3 rounded-[14px] border border-line-strong bg-base-850 px-4 py-2 text-sm">
+                      <span
+                        className={`w-8 shrink-0 text-right text-lg leading-6 font-bold tabular-nums ${report.jumps === null ? "text-ink-500" : report.jumps <= 1 ? "text-danger-400" : report.jumps <= 3 ? "text-warning-400" : "text-ink-300"}`}
+                      >
+                        {report.jumps ?? "—"}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p>
+                          <span className="font-semibold text-ink-100">{report.system}</span>{" "}
+                          {report.jumps === null ? null : <span className="text-xs text-ink-500">{t("eve.intelJumpsAway", { count: report.jumps })}</span>}
+                        </p>
+                        <p className="break-words text-xs text-ink-300">{report.text}</p>
+                      </div>
+                      <span className="shrink-0 text-right text-xs text-ink-500">
+                        {formatRelativeTime(new Date(report.at).toISOString())}
+                        <br />
+                        {report.speaker}
+                      </span>
+                    </li>
+                  ))}
+              </ul>
+            </section>
+
             <section className="flex flex-col gap-3">
               <h2 className="text-base font-semibold text-ink-100">{t("eve.intelWhere")}</h2>
               {system ? (
@@ -96,21 +127,6 @@ export function EveIntelView() {
 
             <FleetAlerts />
 
-            <section className="flex flex-col gap-3">
-              <h2 className="text-base font-semibold text-ink-100">{t("eve.intelReports")}</h2>
-              {reports.length === 0 ? <p className="text-sm text-ink-400">{t("eve.intelReportsEmpty")}</p> : null}
-              <ul className="flex flex-col gap-2">
-                {reports.map((report) => (
-                  <li key={report.id} className="rounded-[14px] border border-line-strong bg-base-850 px-4 py-2 text-sm text-ink-200">
-                    <span className="font-semibold text-danger-400">{report.jumps === null ? report.system : t("eve.intelReport", { system: report.system, jumps: report.jumps })}</span>{" "}
-                    <span className="text-xs text-ink-500">
-                      {report.speaker} · {formatRelativeTime(new Date(report.at).toISOString())}
-                    </span>
-                    <p className="break-words">{report.text}</p>
-                  </li>
-                ))}
-              </ul>
-            </section>
 
             <section className="flex flex-col gap-3">
               <h2 className="text-base font-semibold text-ink-100">{t("eve.intelMuted")}</h2>
