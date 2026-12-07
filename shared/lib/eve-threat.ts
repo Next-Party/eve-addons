@@ -11,7 +11,8 @@ export type EveThreat = (typeof EVE_THREATS)[number];
 export const THREAT_COLOR: Record<EveThreat, string> = {
   high: "text-danger-400",
   medium: "text-warning-400",
-  low: "text-success-400",
+  // Baixo não é amigo: verde e azul soam como "seguro" no EVE. Neutro.
+  low: "text-ink-200",
   unknown: "text-ink-300",
   safe: "text-brand-400",
 };

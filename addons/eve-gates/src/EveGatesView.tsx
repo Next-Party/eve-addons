@@ -24,7 +24,7 @@ function SystemName({ name, value }: { name: string; value: number }) {
 function GateLine({ gate }: { gate: EveGateActivity }) {
   const t = useT();
   return (
-    <p className={gate.camped ? "text-xs font-semibold text-danger-400" : "text-xs text-accent-300"}>
+    <p className={gate.camped ? "text-xs font-semibold text-danger-400" : "text-xs text-warning-400"}>
       {gate.camped ? `${t("eve.gateCamp", { system: gate.to })} · ` : null}
       {t("eve.gateKills", { count: gate.kills, system: gate.to })} · {formatRelativeTime(gate.lastKillAt)}
     </p>
@@ -33,7 +33,7 @@ function GateLine({ gate }: { gate: EveGateActivity }) {
 
 /** Cor de fundo: verde sem mortes na última hora, amarelo com alguma, vermelho com camp. */
 function dangerColor(kills: number, camped: boolean): string {
-  return camped ? "bg-danger-500/20" : kills > 0 ? "bg-accent-500/15" : "bg-success-500/10";
+  return camped ? "bg-danger-500/20" : kills > 0 ? "bg-warning-400/15" : "bg-success-500/10";
 }
 
 /** Com origem e destino (o `MaxStops` da API). */

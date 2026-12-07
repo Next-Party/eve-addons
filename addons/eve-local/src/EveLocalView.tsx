@@ -1,10 +1,10 @@
-import { type FormEvent, Fragment, useEffect, useMemo, useState } from "react";
+import { type FormEvent, Fragment, type ReactNode, useEffect, useMemo, useState } from "react";
 import { ApiError } from "@shared/host/api";
 import { useT } from "@shared/i18n";
 import { countShips, type EveDscanClass, parseDscan } from "@shared/lib/eve-dscan";
 import { parsePilots } from "@shared/lib/eve-intel";
 import { useEveScanHistory, useRecordScan } from "./eve-scan-history";
-import { rankPilots, SCAN_PAGES, THREAT_COLOR, useEveLocalNames } from "@shared/lib/eve-threat";
+import { rankPilots, SCAN_PAGES, scanSummary, THREAT_COLOR, useEveLocalNames } from "@shared/lib/eve-threat";
 import { formatFullDateTime } from "@shared/lib/format";
 import { evePortraitUrl, useEveLocal, useEveMarks } from "@shared/lib/queries-eve";
 import { useEveShips } from "@shared/lib/queries-eve-tools";
@@ -17,8 +17,11 @@ import { EvePilotDetails } from "./EvePilotDetails";
 import { EveScanHistory } from "./EveScanHistory";
 import { useScanFromGame } from "./scan-from-game";
 
-/** Quem está no Local (ADR 0080): cola a lista do jogo e vê corporação, aliança e o PvP de cada um, os perigosos primeiro. */
-export function EveLocalView() {
+/**
+ * Quem está no Local (ADR 0080): cola a lista do jogo e vê corporação, aliança e o PvP de cada um, os perigosos primeiro.
+ * `footer`: as opções e os atalhos do addon, antes do crédito (que fecha a página).
+ */
+export function EveLocalView({ footer }: { footer?: ReactNode } = {}) {
   const t = useT();
   const { names, dscan, setNames, setDscan } = useEveLocalNames();
   const ships = useEveShips(dscan !== null);
@@ -86,6 +89,7 @@ export function EveLocalView() {
         {status === "success" && pilots.length === 0 ? <Notice>{t("eve.localEmpty")}</Notice> : null}
         {dscan && !opened && ships.isError ? <Notice tone="error">{t("eve.dscanFailed")}</Notice> : null}
         {dscan && !opened && ships.data ? <Dscan classes={countShips(dscan, ships.data)} /> : null}
+        {sorted.length > 0 && !opened ? <ScanSummaryLine pilots={sorted} /> : null}
         {pageRows.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
@@ -121,7 +125,7 @@ export function EveLocalView() {
                         <td className="py-2 pr-3 text-ink-300">{pilot.alliance ?? "—"}</td>
                         <td className="py-2 pr-3 text-ink-300">{pvp ? pvp.roles.join(", ") || "—" : noStats}</td>
                         <td className={`py-2 pr-3 ${THREAT_COLOR[pilot.threat]}`}>
-                          {pvp ? (pvp.danger === null ? "—" : pvp.danger) : noStats}
+                          {pvp ? (pvp.danger === null ? "—" : `${pvp.danger}%`) : noStats}
                         </td>
                         <td className="py-2 text-ink-300">{pvp ? `${pvp.kills} / ${pvp.losses}` : noStats}</td>
                       </tr>
@@ -142,6 +146,7 @@ export function EveLocalView() {
         ) : null}
         <EveScanHistory opened={opened?.at ?? null} onOpen={setOpenedAt} />
         <EveMarks pilots={pilots} />
+        {footer}
         <p className="text-xs text-ink-600">{t("eve.credit")}</p>
       </div>
     </main>
@@ -166,5 +171,16 @@ function Dscan({ classes }: { classes: EveDscanClass[] }) {
         </ul>
       ) : null}
     </section>
+  );
+}
+
+/** O resumo antes da tabela: quantas ameaças entre quantos pilotos, na cor da pior. */
+function ScanSummaryLine({ pilots }: { pilots: Parameters<typeof scanSummary>[0] }) {
+  const t = useT();
+  const { threats } = scanSummary(pilots);
+  return threats.length > 0 ? (
+    <p className={`text-sm font-bold ${THREAT_COLOR[threats[0]!.threat]}`}>{t("eve.scanThreats", { count: threats.length, total: pilots.length })}</p>
+  ) : (
+    <p className="text-sm font-bold text-ink-200">{t("eve.scanClear", { total: pilots.length })}</p>
   );
 }

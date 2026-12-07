@@ -15,7 +15,7 @@ export function Notice({ tone = "info", children }: { tone?: NoticeTone; childre
       className={clsx(
         "rounded-md border px-3 py-2 text-xs",
         tone === "info" && "border-base-700 bg-base-900 text-ink-400",
-        tone === "warning" && "border-accent-500/40 bg-accent-500/10 text-accent-300",
+        tone === "warning" && "border-warning-400/40 bg-warning-400/10 text-warning-400",
         tone === "error" && "border-danger-500/40 bg-danger-500/10 text-danger-400",
       )}
     >

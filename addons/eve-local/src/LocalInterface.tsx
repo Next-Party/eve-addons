@@ -24,14 +24,17 @@ export function LocalInterface() {
 
   return (
     <div className="h-full overflow-y-auto">
-      <EveLocalView />
-      <div className="mx-auto w-full max-w-4xl px-6 pb-8">
-        <EveScanSettings />
-        <div className="mt-4 flex max-w-md flex-col gap-2">
-          <h2 className="text-base font-semibold text-ink-100">{t("eve.shortcutsTitle")}</h2>
-          <OverlayShortcutRows ids={hasReportShortcut() ? ["scan", "report"] : ["scan"]} />
-        </div>
-      </div>
+      <EveLocalView
+        footer={
+          <>
+            <EveScanSettings />
+            <div className="flex max-w-md flex-col gap-2">
+              <h2 className="text-base font-semibold text-ink-100">{t("eve.shortcutsTitle")}</h2>
+              <OverlayShortcutRows ids={hasReportShortcut() ? ["scan", "report"] : ["scan"]} />
+            </div>
+          </>
+        }
+      />
     </div>
   );
 }
