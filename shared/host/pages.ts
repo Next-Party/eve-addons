@@ -21,6 +21,11 @@ export interface AddonPages {
   options(): Readonly<Record<string, boolean | number | string>>;
   /** Avisa quando a pessoa muda uma opção; devolve a função que desliga. */
   onOptions(handler: () => void): () => void;
+  /**
+   * Num painel que abre e fecha (pelo atalho): o motor põe o X no cabeçalho do card e chama `handler` no clique.
+   * Devolve a função que desliga (o X some). Fora do overlay, nada.
+   */
+  onClose?(handler: () => void): () => void;
   send(to: PageTarget, data: unknown): void;
   /** Recebe o que as outras páginas do mesmo addon mandaram para esta; devolve a função que desliga. */
   on(handler: (data: unknown) => void): () => void;

@@ -334,6 +334,7 @@ export async function connectRemote(page: PageIdentity, allowedOrigins?: string[
     preview: panel.state?.preview === true,
     options: () => panel.state?.options ?? NO_OPTIONS,
     onOptions: (handler) => panel.onState(() => handler()),
+    onClose: (handler) => panel.onClose(handler),
     send: (to, data) => panel.send(data, to),
     on(handler) {
       pageListeners.add(handler);

@@ -1,4 +1,4 @@
-import { useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { addonPages } from "../host/pages";
 import { useFromBackground } from "./page-messages";
 import { eveSampleState } from "./panel-sample";
@@ -53,4 +53,21 @@ export function usePanelOption<T extends boolean | number | string>(id: string, 
   const options = useSyncExternalStore(subscribeOptions, currentOptions, currentOptions);
   const value = options[id];
   return typeof value === typeof fallback ? (value as T) : fallback;
+}
+
+/**
+ * O X no cabeçalho do card do overlay, para o painel que abre e fecha (pelo atalho): com `enabled`, o motor mostra o X
+ * e o clique chama `onClose`. Fecha sem a pessoa precisar abrir o card recolhido.
+ */
+export function usePanelClose(onClose: () => void, enabled: boolean): void {
+  const latest = useRef(onClose);
+  latest.current = onClose;
+  useEffect(() => {
+    if (!enabled) return;
+    try {
+      return addonPages().onClose?.(() => latest.current());
+    } catch {
+      return undefined;
+    }
+  }, [enabled]);
 }

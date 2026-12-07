@@ -62,14 +62,18 @@ export type EngineToPanel =
   | { type: "theme"; theme: ThemeVariables }
   | { type: "state"; state: PanelState }
   | { type: "data"; data: unknown; from?: DataSource }
-  | { type: "reply"; id: string; ok: boolean; data?: unknown; error?: string };
+  | { type: "reply"; id: string; ok: boolean; data?: unknown; error?: string }
+  /** O X do cabeçalho do card, num painel que disse que fecha (`closable`): fecha do jeito dele. */
+  | { type: "close" };
 
 // Do painel para o motor.
 export type PanelToEngine =
   | { type: "ready" }
   | { type: "height"; height: number; empty?: boolean }
   | { type: "send"; data: unknown; to?: DataTarget }
-  | { type: "request"; id: string; name: string; data?: unknown };
+  | { type: "request"; id: string; name: string; data?: unknown }
+  /** O painel sabe fechar (um que abre por atalho, como o mercado): o X do cabeçalho fecha em vez de tirar da tela. */
+  | { type: "closable"; closable: boolean };
 
 // Do host para o motor.
 export type HostToEngine =
@@ -124,6 +128,7 @@ const ENGINE_TO_PANEL: Record<EngineToPanel["type"], Shape> = {
   state: { state: isState },
   data: { data: anything, from: optional(isString) },
   reply: { id: isString, ok: isBoolean, data: anything, error: optional(isString) },
+  close: {},
 };
 
 const PANEL_TO_ENGINE: Record<PanelToEngine["type"], Shape> = {
@@ -131,6 +136,7 @@ const PANEL_TO_ENGINE: Record<PanelToEngine["type"], Shape> = {
   height: { height: isNumber, empty: optional(isBoolean) },
   send: { data: anything, to: optional(isString) },
   request: { id: isString, name: isString, data: anything },
+  closable: { closable: isBoolean },
 };
 
 const HOST_TO_ENGINE: Record<HostToEngine["type"], Shape> = {

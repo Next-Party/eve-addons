@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useT } from "@shared/i18n";
 import { useEveGroups, useEveTypes } from "@shared/lib/queries-eve-tools";
+import { Spinner } from "@shared/ui/Spinner";
 import { Notice } from "@shared/ui/Notice";
 
 export interface EveItem {
@@ -36,6 +37,13 @@ export function EveMarketTree({ selected, onPick }: { selected: number | null; o
   return (
     <nav aria-label={t("eve.marketCategories")} className="max-h-72 overflow-y-auto rounded-[14px] border border-line-strong bg-base-850 p-2 text-sm md:max-h-[75vh]">
       {groups.isError ? <Notice tone="error">{t("eve.marketTypesFailed")}</Notice> : null}
+      {/* As categorias vêm de um arquivo grande: até chegar, a pessoa vê que está carregando, não um menu vazio. */}
+      {!groups.isError && roots.length === 0 ? (
+        <p className="flex items-center gap-2 px-1.5 py-1 text-xs text-ink-400">
+          <Spinner size={14} label={t("eve.marketCategoriesLoading")} />
+          {t("eve.marketCategoriesLoading")}
+        </p>
+      ) : null}
       <Branches branches={roots} selected={selected} onPick={onPick} />
     </nav>
   );

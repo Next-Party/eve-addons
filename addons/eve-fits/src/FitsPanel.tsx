@@ -4,12 +4,11 @@ import { ApiError } from "@shared/host/api";
 import { desktopOverlayInteract } from "@shared/host/desktop";
 import { useT } from "@shared/i18n";
 import { sendTo, useFromBackground } from "@shared/lib/page-messages";
-import { isPreview, usePanelOption } from "@shared/lib/panel";
+import { isPreview, usePanelClose, usePanelOption } from "@shared/lib/panel";
 import { eveSampleFits } from "@shared/lib/panel-sample";
 import { type EveFit, useAddEveFit, useEveFits, useEveTypes } from "@shared/lib/queries-eve-tools";
 import { Avatar } from "@shared/ui/Avatar";
 import { Button } from "@shared/ui/Button";
-import { CloseIcon } from "@shared/ui/icons";
 import { Input } from "@shared/ui/Input";
 import { type FormEvent, Fragment, type KeyboardEvent, type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
 import { groupFits, nameFit, searchFits, startingList } from "./eve-fit";
@@ -67,6 +66,8 @@ function FitsCard({ preview, pinned }: { preview: boolean; pinned: boolean }) {
   const [search, setSearch] = useState("");
   const [adding, setAdding] = useState(false);
   const searchField = useRef<HTMLInputElement>(null);
+  // Aberto pelo atalho: o X no cabeçalho do card fecha. Fixo na tela, não há o que fechar.
+  usePanelClose(close, !preview && !pinned);
 
   // Aberto pelo atalho, a pessoa ainda está no jogo: o painel pega o mouse e o teclado e põe o foco na busca. Devolve ao
   // fechar; a janela perder o foco (voltou ao jogo) fecha.
@@ -116,11 +117,6 @@ function FitsCard({ preview, pinned }: { preview: boolean; pinned: boolean }) {
               </option>
             ))}
           </select>
-          {preview || pinned ? null : (
-            <Button size="icon" variant="ghost" aria-label={t("eve.fitsPanelClose")} title={t("eve.fitsPanelClose")} onClick={close} className="size-8! rounded-md!">
-              <CloseIcon size={14} />
-            </Button>
-          )}
         </div>
         {preview ? (
           <FitResults fits={eveSampleFits(Date.now())} search={search} limit={limit} withAuthor closeOnCopy={false} searchField={searchField} onSearch={setSearch} />
