@@ -64,14 +64,5 @@
       },
       "default": "Ctrl+Alt+KeyB"
     }
-  ],
-  "access": [
-    "Os nomes que você cola vão para o servidor do NextParty, que consulta o EVE.",
-    "O histórico de cada piloto vem direto do zKillboard, que vê o seu IP.",
-    "No app de Windows, lê o texto que você copia com o EVE na frente. Só uma lista de nomes sai do PC.",
-    "No atalho de avisar a sala, manda as ameaças ao ThreatScan de quem está na mesma sala de voz.",
-    "Se você importar os standings, lê uma vez os contatos do personagem. Eles ficam neste PC.",
-    "As marcas que você faz para um servidor ficam visíveis aos membros dele.",
-    "As imagens vêm direto do site do EVE Online."
   ]
 }

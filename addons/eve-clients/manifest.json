@@ -31,8 +31,5 @@
       },
       "default": "Ctrl+Alt+KeyT"
     }
-  ],
-  "access": [
-    "Procura as janelas do EVE abertas neste PC e mostra a imagem delas. Nada sai do PC."
   ]
 }

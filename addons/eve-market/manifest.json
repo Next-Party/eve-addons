@@ -91,9 +91,5 @@
       },
       "default": "Ctrl+Alt+KeyM"
     }
-  ],
-  "access": [
-    "O item que você escolhe vai para o servidor do NextParty, que consulta os preços no EVE e no EVE Tycoon.",
-    "As imagens vêm direto do site do EVE Online."
   ]
 }
