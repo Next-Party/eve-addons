@@ -4,6 +4,7 @@
 */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { validateGame } from "../vendor/overlay-kit/src/jogo.ts";
 import { validateManifest } from "../vendor/overlay-kit/src/manifesto.ts";
 
 const addonsDir = resolve(import.meta.dirname, "..", "addons");
@@ -43,6 +44,23 @@ for (const id of readdirSync(addonsDir).sort()) {
   if (errors.length > 0) failed = true;
   else console.log(`✓ ${id}`);
 }
+
+// O jogo.json (ADR 0092 do NextParty): quem hospeda lê por ele a janela do jogo e a lista dos addons. O build põe no
+// fim toda pasta que não estiver na lista; aqui, listar addon que não existe é erro.
+const gameErrors: string[] = [];
+try {
+  const checked = validateGame(JSON.parse(readFileSync(resolve(import.meta.dirname, "..", "jogo.json"), "utf8")));
+  if (!checked.ok) gameErrors.push(...checked.errors);
+  else {
+    if (checked.value.game !== "eve-online") gameErrors.push('game: "eve-online"');
+    for (const id of checked.value.addons) if (!existsSync(join(addonsDir, id, "manifest.json"))) gameErrors.push(`addons: "${id}" não tem pasta com manifest.json`);
+  }
+} catch (error) {
+  gameErrors.push(`não deu para ler: ${(error as Error).message}`);
+}
+for (const error of gameErrors) console.error(`✗ jogo.json: ${error}`);
+if (gameErrors.length > 0) failed = true;
+else console.log("✓ jogo.json");
 
 if (failed) process.exit(1);
 console.log(`${count} manifestos válidos.`);

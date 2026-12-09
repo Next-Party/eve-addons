@@ -102,5 +102,9 @@
       },
       "default": "Ctrl+Alt+KeyI"
     }
+  ],
+  "access": [
+    "Lê os logs de chat que o EVE grava neste PC e, se você ligar os avisos da nave, o de combate e mineração. Nenhuma conversa sai do PC.",
+    "Vão para o servidor do NextParty o sistema em que você está e os avisos rápidos que você mandar, com os canais que você vigia."
   ]
 }

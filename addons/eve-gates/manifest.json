@@ -90,5 +90,8 @@
       },
       "default": "Ctrl+Alt+KeyR"
     }
+  ],
+  "access": [
+    "As rotas que você checa passam pelo servidor do NextParty."
   ]
 }

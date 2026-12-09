@@ -47,15 +47,36 @@ function addonShortcuts(): Record<string, unknown[]> {
   );
 }
 
-/** O manifesto vai junto com as páginas: quem hospeda lê dist/<addon>/manifest.json. */
+/**
+ * O jogo.json que quem hospeda lê (o site e o programa de Windows): o da raiz, com os addons na ordem dele e, no fim,
+ * toda pasta de addon que ainda não estiver lá. Criar a pasta basta para o addon entrar na lista, sem versão nova de
+ * quem hospeda (ADR 0092 do NextParty). Pasta listada que não existe sai.
+ */
+export function gameJson(): string {
+  const base = JSON.parse(readFileSync(join(root, "jogo.json"), "utf8")) as { addons?: unknown };
+  const folders = addons();
+  const listed = Array.isArray(base.addons) ? base.addons.filter((id): id is string => typeof id === "string" && folders.includes(id)) : [];
+  return `${JSON.stringify({ ...base, addons: [...listed, ...folders.filter((id) => !listed.includes(id)).sort()] }, null, 2)}
+`;
+}
+
+/** O manifesto vai junto com as páginas: quem hospeda lê dist/<addon>/manifest.json e dist/jogo.json. */
 function manifests(): Plugin {
   return {
     name: "eve-addons-manifests",
-    apply: "build",
+    // No desenvolvimento, o jogo.json sai da mesma conta (a raiz do servidor é a pasta addons).
+    configureServer(server) {
+      server.middlewares.use("/jogo.json", (_request, response) => {
+        response.setHeader("Content-Type", "application/json; charset=utf-8");
+        response.setHeader("Access-Control-Allow-Origin", "*");
+        response.end(gameJson());
+      });
+    },
     generateBundle() {
       for (const id of addons()) {
         this.emitFile({ type: "asset", fileName: `${id}/manifest.json`, source: readFileSync(join(addonsDir, id, "manifest.json"), "utf8") });
       }
+      this.emitFile({ type: "asset", fileName: "jogo.json", source: gameJson() });
     },
   };
 }

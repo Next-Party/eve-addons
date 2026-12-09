@@ -1,0 +1,21 @@
+{
+  "module": "eve",
+  "game": "eve-online",
+  "name": "EVE Online",
+  "windows": [
+    {
+      "exe": "^exefile\\.exe$"
+    }
+  ],
+  "addons": [
+    "eve-gates",
+    "eve-intel",
+    "eve-local",
+    "eve-clients",
+    "eve-wormholes",
+    "eve-market",
+    "eve-fits"
+  ],
+  "code": "https://github.com/Next-Party/eve-addons/tree/main/addons/{id}",
+  "notice": "EVE Online e o logotipo do EVE são marcas da CCP hf. Dados do EVE pela API pública da CCP."
+}
