@@ -55,5 +55,8 @@
       },
       "default": "Ctrl+Alt+KeyW"
     }
+  ],
+  "access": [
+    "O mapa fica guardado no NextParty. Quem vê a sala de voz vê o mapa dela."
   ]
 }

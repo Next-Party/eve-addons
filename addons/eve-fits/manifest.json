@@ -75,5 +75,9 @@
       },
       "default": "Ctrl+Alt+KeyF"
     }
+  ],
+  "access": [
+    "As builds ficam guardadas no NextParty. As de um servidor aparecem para os membros dele.",
+    "As imagens vêm direto do site do EVE Online."
   ]
 }
