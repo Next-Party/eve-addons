@@ -17,20 +17,73 @@
       },
       "settings": [
         {
-          "id": "limit",
-          "label": "Ameaças no modo compacto",
+          "id": "colunas",
+          "label": "Ao lado do nome",
+          "type": "multi",
+          "default": [
+            "reputacao",
+            "naves",
+            "nota",
+            "alianca",
+            "perigo"
+          ],
+          "hint": "O que cada piloto mostra na linha dele.",
+          "options": [
+            {
+              "value": "reputacao",
+              "label": "Reputação",
+              "hint": "O quadrado do Local: vermelho é ameaça, azul é amigo."
+            },
+            {
+              "value": "naves",
+              "label": "Naves",
+              "hint": "As naves que o piloto mais usa."
+            },
+            {
+              "value": "nota",
+              "label": "Nota",
+              "hint": "A nota da sua marca ou da guilda."
+            },
+            {
+              "value": "alianca",
+              "label": "Aliança",
+              "hint": "A aliança, ou a corporação de quem não tem."
+            },
+            {
+              "value": "perigo",
+              "label": "Perigo",
+              "hint": "A nota de perigo do zKillboard, em %."
+            }
+          ]
+        },
+        {
+          "id": "linhas",
+          "label": "Linhas",
           "type": "range",
           "default": 12,
           "min": 3,
           "max": 30,
           "step": 1,
-          "hint": "O resto vira um número. O modo detalhado mostra todos."
+          "maxLabel": "Todas",
+          "section": "Lista",
+          "hint": "Quantos pilotos aparecem de uma vez; o resto rola dentro do painel."
         },
         {
-          "id": "roles",
-          "label": "Naves de cada piloto",
-          "type": "toggle",
-          "default": true
+          "id": "ordem",
+          "label": "Ordenar por",
+          "type": "choice",
+          "default": "perigo",
+          "options": [
+            {
+              "value": "perigo",
+              "label": "Ameaça",
+              "hint": "Os mais perigosos em cima."
+            },
+            {
+              "value": "nome",
+              "label": "Nome"
+            }
+          ]
         }
       ]
     }

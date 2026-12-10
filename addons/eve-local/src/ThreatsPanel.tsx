@@ -2,12 +2,12 @@ import { PanelBody } from "@shared/components/PanelBody";
 import { useT } from "@shared/i18n";
 import { type EveMark, type EveThreat, scanSummary, THREAT_COLOR, topRoles, useEveScanSettings } from "@shared/lib/eve-threat";
 import type { EveLocalResult } from "@shared/lib/eve-watch";
-import { isPreview, usePanelOption, usePanelState } from "@shared/lib/panel";
+import { isPreview, usePanelList, usePanelOption, usePanelState, useShowRows } from "@shared/lib/panel";
 import { sendTo } from "@shared/lib/page-messages";
 import { useWidth } from "@shared/lib/use-width";
 import { CloseIcon } from "@shared/ui/icons";
 import clsx from "clsx";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { LOCAL_CLOSE, LOCAL_MESSAGE, LOCAL_PIN } from "./local-messages";
 import { nextScanSeconds, ownMarkLevel, toggleMark } from "./panel-marks";
 import style from "./threats-panel.module.css";
@@ -32,12 +32,20 @@ const LOCAL_TEXT = { idle: "eve.scanNothing", pending: "eve.scanPending", error:
 /** O ícone de reputação do Local para cada ameaça: péssima, ruim e boa (as marcadas como seguras). */
 const STANDING: Partial<Record<EveThreat, "terrible" | "bad" | "good">> = { high: "terrible", medium: "bad", safe: "good" };
 
+/** O que aparece ao lado do nome, como no manifesto (`colunas`). */
+const DEFAULT_COLUMNS = ["reputacao", "naves", "nota", "alianca", "perigo"] as const;
+/** Com "Todas", a lista rola só depois de 80% da altura da tela. */
+const SCREEN_SHARE_PX = () => Math.round((window.screen?.availHeight || 1080) * 0.8);
+/** O máximo da opção "Linhas" no manifesto: lá ele é "Todas", e a lista não rola. */
+const ALL_ROWS = 30;
+
 const HEAD_BUTTON = "rounded px-1.5 text-xs font-semibold";
 const HEAD_ON = "bg-brand-500/20 text-brand-300";
 const HEAD_OFF = "text-ink-400 hover:text-ink-100";
 
 /**
- * O painel do ThreatScan sobre o jogo: só as ameaças ou, detalhado, todos com aliança e perigo. Some sozinho.
+ * O painel do ThreatScan sobre o jogo: só as ameaças ou, detalhado, todos. O que vai ao lado do nome, quantas linhas
+ * aparecem de uma vez (o resto rola) e a ordem vêm do cartão de opções. Some sozinho.
  *
  * O modo detalhado e o tempo na tela ficam no próprio painel, e não nas opções do cartão: são o mesmo valor da
  * interface (o store `useEveScanSettings`, guardado no armazenamento do addon), e quem os usa é a página de fundo, que
@@ -47,22 +55,29 @@ export function ThreatsPanel() {
   const t = useT();
   const local = usePanelState<EveLocalResult>(LOCAL_MESSAGE, (sample) => sample.local);
   const preview = useMemo(isPreview, []);
-  // Opções do painel no cartão do overlay: quantas ameaças no modo compacto (o resto vira um número) e as naves.
-  const limit = usePanelOption("limit", 12);
-  const roles = usePanelOption("roles", true);
+  // Opções do painel no cartão do overlay: o que vai ao lado do nome, quantas linhas aparecem de uma vez (o resto rola)
+  // e a ordem.
+  const columns = usePanelList("colunas", DEFAULT_COLUMNS);
+  const visibleRows = usePanelOption("linhas", 12);
+  const order = usePanelOption<string>("ordem", "perigo");
+  const list = useRef<HTMLUListElement>(null);
   // O mesmo store da interface: mudar aqui grava, e a página de fundo e a interface releem na hora.
   const { marks, seconds, detailed: detailedSetting, change } = useEveScanSettings();
   const [options, setOptions] = useState(false);
   const [marking, setMarking] = useState(false);
   // A largura do painel decide quantas colunas cabem.
   const [measure, width] = useWidth();
-  if (!local) return null;
-  const pilots = local.pilots;
+  const pilots = local?.pilots ?? [];
   const { threats, missing } = scanSummary(pilots);
-  const detailed = local.detailed;
+  const detailed = local?.detailed === true;
   // Marcando, a lista mostra todos: dá para marcar quem ainda não é ameaça.
   const all = detailed || marking;
-  const shown = all ? pilots : threats.slice(0, limit);
+  const listed = all ? pilots : threats;
+  const shown = order === "nome" ? [...listed].sort((a, b) => a.name.localeCompare(b.name)) : listed;
+  // "Linhas": quantos aparecem de uma vez; no máximo ("Todas"), a lista se divide em colunas como antes.
+  const limited = visibleRows < ALL_ROWS && shown.length > visibleRows;
+  useShowRows(list, limited ? visibleRows : 0, [shown, columns, width, marking]);
+  if (!local) return null;
 
   function mark(name: string, level: EveMark["level"]) {
     const current = useEveScanSettings.getState();
@@ -76,8 +91,9 @@ export function ThreatsPanel() {
   }
   const alert = local.alert;
   const count = alert?.count ?? threats.length;
-  const columns = scanColumns(shown.length, width, detailed);
-  const rows = Math.ceil(shown.length / columns);
+  const gridColumns = limited ? 1 : scanColumns(shown.length, width, detailed);
+  const gridRows = Math.ceil(shown.length / gridColumns);
+  const has = (column: string) => columns.includes(column);
   return (
     <PanelBody ref={measure} label={t("eve.hudLocal")} className={clsx("transition-opacity duration-1000 starting:opacity-0", local.leaving && "opacity-0")}>
       {/* Travar mantém o resultado na tela até fechar; o mouse sobre o painel basta, sem abrir o editor. Na prévia, não. */}
@@ -146,20 +162,28 @@ export function ThreatsPanel() {
       {shown.length > 0 ? (
         // Mais linhas do que cabem na tela: rola, em vez de espremer colunas.
         <ul
-          className={clsx(style.rows, "grid max-h-[80vh] grid-flow-col gap-x-3 overflow-y-auto")}
-          style={{ gridTemplateRows: `repeat(${rows}, auto)`, gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+          ref={list}
+          className={clsx(style.rows, "grid grid-flow-col gap-x-3", !limited && "overflow-y-auto")}
+          style={{
+            gridTemplateRows: `repeat(${gridRows}, auto)`,
+            gridTemplateColumns: `repeat(${gridColumns}, minmax(0, 1fr))`,
+            // 80% da tela, e não `80vh`: dentro do iframe o `vh` é a altura do próprio painel, que é a do conteúdo, e a
+            // lista se espremia sozinha a cada medida.
+            ...(limited ? {} : { maxHeight: SCREEN_SHARE_PX() }),
+          }}
         >
           {shown.map((pilot) => (
             // Sem reticências: o que não cabe na linha (naves, nota, aliança) desce para a de baixo.
             <li key={pilot.id} className={clsx("flex min-w-0 flex-wrap items-start gap-x-1.5 px-1 leading-5 font-medium", THREAT_COLOR[pilot.threat])}>
-              <span aria-hidden className={clsx(style.standing, STANDING[pilot.threat] && style[STANDING[pilot.threat]!])} />
+              {has("reputacao") ? <span aria-hidden className={clsx(style.standing, STANDING[pilot.threat] && style[STANDING[pilot.threat]!])} /> : null}
               <span className="min-w-24 flex-1 break-words">
-                {pilot.name} <span className="font-normal text-ink-400">{[...(roles ? topRoles(pilot.stats) : []), pilot.note].filter(Boolean).join(" · ")}</span>
+                {pilot.name}{" "}
+                <span className="font-normal text-ink-400">{[...(has("naves") ? topRoles(pilot.stats) : []), has("nota") ? pilot.note : null].filter(Boolean).join(" · ")}</span>
               </span>
-              {detailed ? (
+              {has("alianca") || has("perigo") ? (
                 <span className="ml-auto flex min-w-0 gap-1.5">
-                  <span className="min-w-0 break-words font-normal text-ink-400">{pilot.alliance ?? pilot.corporation}</span>
-                  <span className="w-10 shrink-0 text-right">{pilot.stats ? `${pilot.stats.danger}%` : "—"}</span>
+                  {has("alianca") ? <span className="min-w-0 break-words font-normal text-ink-400">{pilot.alliance ?? pilot.corporation}</span> : null}
+                  {has("perigo") ? <span className="w-10 shrink-0 text-right">{pilot.stats ? `${pilot.stats.danger}%` : "—"}</span> : null}
                 </span>
               ) : null}
               {marking && !preview ? <MarkButtons name={pilot.name} level={ownMarkLevel(marks, pilot.name)} onMark={mark} /> : null}

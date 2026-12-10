@@ -18,7 +18,7 @@ export interface AddonPages {
   /** A cópia da prévia do cartão de opções do overlay: o motor avisa no `init`, e o painel mostra o exemplo. */
   readonly preview: boolean;
   /** As opções do painel que a pessoa escolheu no cartão de opções do overlay (`settings` do manifesto). */
-  options(): Readonly<Record<string, boolean | number | string>>;
+  options(): Readonly<Record<string, boolean | number | string | readonly string[]>>;
   /** Avisa quando a pessoa muda uma opção; devolve a função que desliga. */
   onOptions(handler: () => void): () => void;
   /**
@@ -52,3 +52,9 @@ export function isFor(to: PageTarget, page: Pick<AddonPages, "role" | "panel">):
   if (to === "panels") return page.role === "panel";
   return page.role === "panel" && page.panel === to;
 }
+
+/**
+ * A opção "Linhas" de um painel: limita a caixa às primeiras linhas e o resto rola, com a barra e as bordas do kit.
+ * Sai daqui (e não direto do kit) porque o SDK do painel também traz a conexão com o host, que só o host usa.
+ */
+export { showRows } from "../../vendor/overlay-kit/src/painel.ts";

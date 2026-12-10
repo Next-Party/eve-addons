@@ -21,7 +21,8 @@
           "label": "Sempre à mostra",
           "hint": "Fica na tela como os outros painéis, sem esperar o atalho.",
           "type": "toggle",
-          "default": false
+          "default": false,
+          "section": "Ao abrir"
         },
         {
           "id": "list",
@@ -42,19 +43,23 @@
         },
         {
           "id": "count",
-          "label": "Builds na lista",
+          "label": "Builds visíveis",
           "type": "range",
           "default": 8,
           "min": 3,
           "max": 30,
-          "step": 1
+          "step": 1,
+          "maxLabel": "Todas",
+          "section": "Lista",
+          "hint": "Quantas aparecem de uma vez; o resto rola dentro do painel."
         },
         {
           "id": "close-on-copy",
           "label": "Fechar ao copiar",
           "hint": "Copiou, o painel some e você volta ao jogo para importar.",
           "type": "toggle",
-          "default": true
+          "default": true,
+          "section": "Ao copiar"
         }
       ]
     }

@@ -21,23 +21,8 @@
           "label": "Todos os locais de venda já abertos",
           "hint": "Ao escolher um item, já mostra os 100 mais baratos do jogo inteiro, além dos cinco centros.",
           "type": "toggle",
-          "default": false
-        },
-        {
-          "id": "period",
-          "label": "Período do gráfico",
-          "type": "choice",
-          "default": "30",
-          "options": [
-            {
-              "value": "30",
-              "label": "30 dias"
-            },
-            {
-              "value": "90",
-              "label": "90 dias"
-            }
-          ]
+          "default": false,
+          "section": "Preços"
         },
         {
           "id": "hub",
@@ -71,6 +56,23 @@
               "label": "Hek"
             }
           ]
+        },
+        {
+          "id": "period",
+          "label": "Período do gráfico",
+          "type": "choice",
+          "default": "30",
+          "options": [
+            {
+              "value": "30",
+              "label": "30 dias"
+            },
+            {
+              "value": "90",
+              "label": "90 dias"
+            }
+          ],
+          "section": "Gráfico"
         }
       ]
     }

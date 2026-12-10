@@ -81,7 +81,7 @@ function voiceState(event: Extract<HostEvent, { kind: "voice" }>["state"]): EveV
 
 /** Liga a página ao host pelo kit. Rejeita se não há host do outro lado. */
 export async function connectRemote(page: PageIdentity, allowedOrigins?: string[]): Promise<{ host: EveHost; pages: AddonPages }> {
-  const panel = connectPanel({ autoHeight: page.role === "panel", ...(allowedOrigins ? { allowedOrigins } : {}) });
+  const panel = connectPanel({ autoHeight: page.role === "panel", autoWidth: page.role === "panel" && page.autoWidth === true, ...(allowedOrigins ? { allowedOrigins } : {}) });
   if (panel.standalone) throw new Error("sem host");
   await waitInit(panel);
   const ask = <T>(name: string, data?: unknown) => panel.request(name, data) as Promise<T>;

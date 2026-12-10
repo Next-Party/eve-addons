@@ -6,7 +6,7 @@ import { hasFleetAlerts } from "@shared/lib/app-features";
 import { intelAge, shownIntelReports } from "@shared/lib/eve-intel";
 import type { EveIntelPanelReport } from "@shared/lib/eve-watch";
 import { useMessages } from "@shared/lib/page-messages";
-import { isPreview, usePanelOption, usePanelState } from "@shared/lib/panel";
+import { isPreview, usePanelList, usePanelOption, usePanelState, useShowRows } from "@shared/lib/panel";
 import { useNow } from "@shared/lib/use-now";
 import clsx from "clsx";
 import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -17,15 +17,23 @@ import { INTEL_MESSAGE, INTEL_OPEN, type IntelLive } from "./intel-live";
  * Ajustes recolhidos (canais, onde a pessoa está, alcance, silêncio e avisos da nave), para não precisar trocar de
  * janela. As redes de intel e o que é grande ficam na interface.
  */
+/** O máximo de "Alertas visíveis" no manifesto: lá ele é "Todos". */
+const ALERTS_ALL = 10;
+/** O que vai em cada alerta, como no manifesto (`detalhes`). */
+const DEFAULT_DETAILS = ["distancia", "idade"] as const;
+
 export function AlertsPanel() {
   const t = useT();
   const live = usePanelState<IntelLive>(INTEL_MESSAGE, (sample) => ({ found: true, available: [], system: null, reports: sample.intel.map((report) => ({ ...report, speaker: "" })) }));
   const preview = useMemo(isPreview, []);
   // Opções do painel no cartão do overlay.
+  // "Alertas visíveis": quantos aparecem de uma vez, os novos em cima; o resto rola. No máximo ("Todos"), não limita.
   const count = usePanelOption("count", 3);
   const showClear = usePanelOption("clear", true);
-  const showDistance = usePanelOption("distance", true);
-  const showAge = usePanelOption("age", true);
+  const details = usePanelList("detalhes", DEFAULT_DETAILS);
+  const showDistance = details.includes("distancia");
+  const showAge = details.includes("idade");
+  const list = useRef<HTMLDivElement>(null);
   const showSettings = usePanelOption("settings", true);
   const settingsOpenByDefault = usePanelOption("settings-open", false);
 
@@ -44,24 +52,27 @@ export function AlertsPanel() {
     if (message.type === INTEL_OPEN && !preview) setOpen(!open, true);
   });
 
-  const shown: EveIntelPanelReport[] = shownIntelReports(live?.reports ?? [], showClear, count);
+  const shown: EveIntelPanelReport[] = shownIntelReports(live?.reports ?? [], showClear, Number.POSITIVE_INFINITY);
   const now = useNow(30_000, shown.length > 0);
+  useShowRows(list, count >= ALERTS_ALL ? 0 : count, [shown, showDistance, showAge], "p");
   // Sem alerta, o card some; com os Ajustes abertos, fica, senão não haveria onde mexer.
   if (shown.length === 0 && !open) return null;
   return (
     <PanelBody label={t("eve.hudIntel")}>
       {shown.length === 0 ? <p className="text-ink-400">{t("eve.hudIntelEmpty")}</p> : null}
-      {shown.map((report) => {
-        // A cor segue a idade mesmo com ela escondida: o alerta novo continua em vermelho.
-        const age = intelAge(report.at, now);
-        return (
-          <p key={report.id} className={clsx("truncate font-bold", report.clear ? "text-ink-400" : age === null ? "text-danger-400" : "text-warning-400")}>
-            {report.jumps === null || !showDistance ? report.system : t("eve.intelReport", { system: report.system, jumps: report.jumps })}{" "}
-            <span className="font-normal">{report.clear ? t("eve.intelClear") : report.text}</span>
-            {age === null || !showAge ? null : <span className="font-normal text-ink-400"> · {t("eve.intelAge", { minutes: age })}</span>}
-          </p>
-        );
-      })}
+      <div ref={list}>
+        {shown.map((report) => {
+          // A cor segue a idade mesmo com ela escondida: o alerta novo continua em vermelho.
+          const age = intelAge(report.at, now);
+          return (
+            <p key={report.id} className={clsx("truncate font-bold", report.clear ? "text-ink-400" : age === null ? "text-danger-400" : "text-warning-400")}>
+              {report.jumps === null || !showDistance ? report.system : t("eve.intelReport", { system: report.system, jumps: report.jumps })}{" "}
+              <span className="font-normal">{report.clear ? t("eve.intelClear") : report.text}</span>
+              {age === null || !showAge ? null : <span className="font-normal text-ink-400"> · {t("eve.intelAge", { minutes: age })}</span>}
+            </p>
+          );
+        })}
+      </div>
       {!preview && (showSettings || open) ? (
         <IntelSettings open={open} grab={grab} available={live?.available ?? []} system={live?.system ?? null} onToggle={() => setOpen(!open)} onClose={() => setOpen(false)} />
       ) : null}

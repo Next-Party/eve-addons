@@ -27,7 +27,8 @@
           "id": "times",
           "label": "Quando cada wormhole fecha",
           "type": "toggle",
-          "default": true
+          "default": true,
+          "section": "No mapa"
         },
         {
           "id": "actions",
