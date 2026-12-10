@@ -5,6 +5,7 @@ import { useLocale, useT } from "../i18n";
 import { addonShortcutKey, canAssignAddonShortcut, shortcutTaken, useDeclaredShortcuts } from "../lib/addon-shortcuts";
 import { hasShortcutEditor } from "../lib/app-features";
 import { KeyCaps } from "../ui/KeyCaps";
+import { eveGameShortcut } from "../lib/eve-game-keys";
 
 /**
  * Os atalhos que o manifesto deste addon declara (`shortcuts`), com o nome no idioma da pessoa e a tecla guardada por
@@ -59,6 +60,12 @@ export function AddonShortcutRows({ ids }: { ids?: readonly string[] }) {
     if (outcome.type !== "commit" && outcome.type !== "clear") return;
     const accelerator = outcome.type === "clear" ? (own.defaults[id] ?? fallback) : outcome.accelerator;
     const taken = shortcutTaken(id, accelerator, keys, legacy);
+    // A tecla escolhida não pode ser um atalho padrão do EVE: o jogo também reagiria.
+    const game = outcome.type === "commit" ? eveGameShortcut(accelerator) : null;
+    if (game) {
+      setError(t("eve.keyGame", { action: game }));
+      return;
+    }
     // Continua gravando: dá para apertar outra tecla na hora.
     if (taken || !toElectron(accelerator)) {
       setError(t(taken ? "eve.keyTaken" : "eve.keyInvalid"));

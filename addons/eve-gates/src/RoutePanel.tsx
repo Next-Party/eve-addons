@@ -2,6 +2,7 @@ import { EveGateList } from "@shared/components/EveGateList";
 import { EveRouteMode, EveRouteStops } from "@shared/components/EveRouteFields";
 import { EveSystem } from "@shared/components/EveSystem";
 import { PanelBody } from "@shared/components/PanelBody";
+import { PanelForm } from "@shared/components/PanelForm";
 import { desktopOverlayInteract } from "@shared/host/desktop";
 import { useT } from "@shared/i18n";
 import { routeFromStops, useWatchedRoute } from "@shared/lib/eve-route";
@@ -11,7 +12,7 @@ import { isPreview, usePanelOption, usePanelState } from "@shared/lib/panel";
 import { type EveGateActivity, useEveGateCamps } from "@shared/lib/queries-eve";
 import { useNow } from "@shared/lib/use-now";
 import clsx from "clsx";
-import { type CSSProperties, type FormEvent, type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import style from "./route-panel.module.css";
 import { ROUTE_EDIT, ROUTE_MESSAGE } from "./RouteWatch";
 
@@ -218,8 +219,7 @@ function RouteForm({ grab, safestByDefault, onDone }: { grab: boolean; safestByD
     };
   }, [grab]);
 
-  function submit(event: FormEvent) {
-    event.preventDefault();
+  function submit() {
     if (!ready) return;
     useWatchedRoute.getState().setRoute(ready);
     close.current();
@@ -231,7 +231,7 @@ function RouteForm({ grab, safestByDefault, onDone }: { grab: boolean; safestByD
 
   return (
     <PanelBody label={t("eve.hudRoute")}>
-      <form ref={form} onSubmit={submit} onKeyDown={onKeyDown} className="flex flex-col gap-2">
+      <PanelForm ref={form} onSubmit={submit} onKeyDown={onKeyDown} className="flex flex-col gap-2">
         <EveRouteStops compact stops={stops} onChange={setStops} />
         <EveRouteMode compact highSec={highSec} onChange={setHighSec} />
         <div className="flex items-center justify-end gap-2">
@@ -254,7 +254,7 @@ function RouteForm({ grab, safestByDefault, onDone }: { grab: boolean; safestByD
             {t("eve.routePanelWatch")}
           </button>
         </div>
-      </form>
+      </PanelForm>
     </PanelBody>
   );
 }

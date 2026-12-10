@@ -10,7 +10,7 @@ import type { EveRecorderInput, EveRecorderResult, EveRecorderState, OverlayShor
 export const FALLBACK_SHORTCUTS: Record<OverlayShortcut, string> = {
   edit: "Ctrl+Shift+Space",
   hide: "Ctrl+Shift+PageUp",
-  clients: "Ctrl+Shift+PageDown",
+  clients: "Ctrl+Shift+End",
   scan: "Ctrl+Alt+KeyV",
   report: "Ctrl+Alt+KeyB",
   market: "Ctrl+Alt+KeyM",

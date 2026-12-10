@@ -10,6 +10,7 @@ import { Button } from "@shared/ui/Button";
 import { CloseIcon } from "@shared/ui/icons";
 import { Input } from "@shared/ui/Input";
 import { Notice } from "@shared/ui/Notice";
+import { copyText } from "@shared/lib/copy-text";
 
 const FIELD = "rounded-[10px] border border-line-strong bg-base-950 px-3 text-sm text-ink-100";
 
@@ -171,7 +172,7 @@ export function EveMarks({ pilots }: { pilots: readonly EvePilot[] }) {
           variant="secondary"
           disabled={marks.length === 0}
           onClick={() =>
-            navigator.clipboard.writeText(marksToText(marks)).then(
+            copyText(marksToText(marks)).then(
               () => setMessage({ tone: "info", text: t("eve.marksCopied") }),
               () => setMessage({ tone: "error", text: t("eve.marksCopyFailed") }),
             )

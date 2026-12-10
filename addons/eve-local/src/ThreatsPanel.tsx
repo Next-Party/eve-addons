@@ -4,6 +4,7 @@ import { type EveMark, type EveThreat, scanSummary, THREAT_COLOR, topRoles, useE
 import type { EveLocalResult } from "@shared/lib/eve-watch";
 import { isPreview, usePanelOption, usePanelState } from "@shared/lib/panel";
 import { sendTo } from "@shared/lib/page-messages";
+import { useWidth } from "@shared/lib/use-width";
 import { CloseIcon } from "@shared/ui/icons";
 import clsx from "clsx";
 import { useMemo, useState } from "react";
@@ -13,6 +14,18 @@ import style from "./threats-panel.module.css";
 
 /** Linhas por coluna: cabe numa tela de 1080. */
 const LOCAL_ROWS = 45;
+/**
+ * A largura mínima de uma coluna. Com o Local cheio, a lista se divide em colunas só se o painel tiver largura para
+ * elas; antes, 267 pilotos viravam 6 colunas num painel estreito e os nomes se sobrepunham.
+ */
+const COLUMN_MIN = { compact: 170, detailed: 300 } as const;
+
+/** Quantas colunas: as que a lista pede (até LOCAL_ROWS por coluna), sem passar das que cabem na largura. */
+export function scanColumns(count: number, width: number, detailed: boolean): number {
+  const wanted = Math.max(1, Math.ceil(count / LOCAL_ROWS));
+  const fit = Math.max(1, Math.floor(width / COLUMN_MIN[detailed ? "detailed" : "compact"]));
+  return Math.min(wanted, fit);
+}
 
 const LOCAL_TEXT = { idle: "eve.scanNothing", pending: "eve.scanPending", error: "eve.localFailed", success: "eve.localEmpty" } as const;
 
@@ -41,6 +54,8 @@ export function ThreatsPanel() {
   const { marks, seconds, detailed: detailedSetting, change } = useEveScanSettings();
   const [options, setOptions] = useState(false);
   const [marking, setMarking] = useState(false);
+  // A largura do painel decide quantas colunas cabem.
+  const [measure, width] = useWidth();
   if (!local) return null;
   const pilots = local.pilots;
   const { threats, missing } = scanSummary(pilots);
@@ -61,9 +76,10 @@ export function ThreatsPanel() {
   }
   const alert = local.alert;
   const count = alert?.count ?? threats.length;
-  const columns = Math.max(1, Math.ceil(shown.length / LOCAL_ROWS));
+  const columns = scanColumns(shown.length, width, detailed);
+  const rows = Math.ceil(shown.length / columns);
   return (
-    <PanelBody label={t("eve.hudLocal")} className={clsx("transition-opacity duration-1000 starting:opacity-0", local.leaving && "opacity-0")}>
+    <PanelBody ref={measure} label={t("eve.hudLocal")} className={clsx("transition-opacity duration-1000 starting:opacity-0", local.leaving && "opacity-0")}>
       {/* Travar mantém o resultado na tela até fechar; o mouse sobre o painel basta, sem abrir o editor. Na prévia, não. */}
       <div className={clsx("flex items-center gap-1", preview && "hidden")}>
         <button type="button" aria-expanded={options} onClick={() => setOptions(!options)} className={clsx(HEAD_BUTTON, options ? HEAD_ON : HEAD_OFF)}>
@@ -128,21 +144,23 @@ export function ThreatsPanel() {
         </p>
       ) : null}
       {shown.length > 0 ? (
+        // Mais linhas do que cabem na tela: rola, em vez de espremer colunas.
         <ul
-          className={clsx(style.rows, "grid grid-flow-col gap-x-3")}
-          style={{ gridTemplateRows: `repeat(${Math.min(shown.length, LOCAL_ROWS)}, auto)`, gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+          className={clsx(style.rows, "grid max-h-[80vh] grid-flow-col gap-x-3 overflow-y-auto")}
+          style={{ gridTemplateRows: `repeat(${rows}, auto)`, gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
         >
           {shown.map((pilot) => (
-            <li key={pilot.id} className={clsx("flex min-w-0 gap-1.5 px-1 leading-5 font-medium", THREAT_COLOR[pilot.threat])}>
+            // Sem reticências: o que não cabe na linha (naves, nota, aliança) desce para a de baixo.
+            <li key={pilot.id} className={clsx("flex min-w-0 flex-wrap items-start gap-x-1.5 px-1 leading-5 font-medium", THREAT_COLOR[pilot.threat])}>
               <span aria-hidden className={clsx(style.standing, STANDING[pilot.threat] && style[STANDING[pilot.threat]!])} />
-              <span className="min-w-0 flex-1 truncate">
+              <span className="min-w-24 flex-1 break-words">
                 {pilot.name} <span className="font-normal text-ink-400">{[...(roles ? topRoles(pilot.stats) : []), pilot.note].filter(Boolean).join(" · ")}</span>
               </span>
               {detailed ? (
-                <>
-                  <span className="w-28 shrink-0 truncate font-normal text-ink-400">{pilot.alliance ?? pilot.corporation}</span>
+                <span className="ml-auto flex min-w-0 gap-1.5">
+                  <span className="min-w-0 break-words font-normal text-ink-400">{pilot.alliance ?? pilot.corporation}</span>
                   <span className="w-10 shrink-0 text-right">{pilot.stats ? `${pilot.stats.danger}%` : "—"}</span>
-                </>
+                </span>
               ) : null}
               {marking && !preview ? <MarkButtons name={pilot.name} level={ownMarkLevel(marks, pilot.name)} onMark={mark} /> : null}
             </li>

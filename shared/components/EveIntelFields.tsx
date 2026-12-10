@@ -7,6 +7,7 @@ import { Button } from "../ui/Button";
 import { CloseIcon } from "../ui/icons";
 import { ToggleRow } from "../ui/ToggleRow";
 import { EveSystemInput } from "./EveSystemInput";
+import { PanelForm } from "./PanelForm";
 
 /*
  * Os ajustes dos alertas de intel, iguais na interface e no painel sobre o jogo: os dois mexem no mesmo store
@@ -73,10 +74,9 @@ export function EveIntelWhere({ system, compact = false, children }: { system: s
       {system ? (
         <p className={compact ? "text-ink-200" : "text-sm text-ink-200"}>{t(compact ? "eve.intelSystemShort" : "eve.intelSystem", { system })}</p>
       ) : (
-        <form
+        <PanelForm
           className={clsx("flex", compact ? "items-end gap-1.5" : "flex-wrap items-end gap-3")}
-          onSubmit={(event) => {
-            event.preventDefault();
+          onSubmit={() => {
             configure({ manualSystem: typed.trim() });
           }}
         >
@@ -91,7 +91,7 @@ export function EveIntelWhere({ system, compact = false, children }: { system: s
           <Button type="submit" variant="secondary" size={compact ? "sm" : "md"}>
             {t("eve.intelUse")}
           </Button>
-        </form>
+        </PanelForm>
       )}
       {children}
       <label className={clsx("flex items-center text-ink-300", compact ? "gap-2" : "gap-3 text-sm")}>
@@ -119,10 +119,9 @@ export function EveIntelMuted({ compact = false }: { compact?: boolean }) {
     <section className={clsx("flex flex-col", compact ? "gap-1" : "gap-3")}>
       <FieldTitle compact={compact}>{t("eve.intelMuted")}</FieldTitle>
       {compact ? null : <p className="text-sm text-ink-500">{t("eve.intelMutedLead")}</p>}
-      <form
+      <PanelForm
         className={clsx("flex", compact ? "items-end gap-1.5" : "flex-wrap items-end gap-3")}
-        onSubmit={(event) => {
-          event.preventDefault();
+        onSubmit={() => {
           configure({ muted: muteIntelSystem(muted, quiet) });
           setQuiet("");
         }}
@@ -138,7 +137,7 @@ export function EveIntelMuted({ compact = false }: { compact?: boolean }) {
         <Button type="submit" variant="secondary" size={compact ? "sm" : "md"}>
           {t("eve.intelMute")}
         </Button>
-      </form>
+      </PanelForm>
       {muted.length > 0 ? (
         <div className={clsx("flex flex-wrap", compact ? "gap-1" : "gap-2")}>
           {muted.map((name) => (

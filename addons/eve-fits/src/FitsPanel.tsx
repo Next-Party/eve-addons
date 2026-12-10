@@ -1,4 +1,5 @@
 import { PanelBody } from "@shared/components/PanelBody";
+import { PanelForm } from "@shared/components/PanelForm";
 import { useCommunities } from "@shared/host/account";
 import { ApiError } from "@shared/host/api";
 import { desktopOverlayInteract } from "@shared/host/desktop";
@@ -10,9 +11,10 @@ import { type EveFit, useAddEveFit, useEveFits, useEveTypes } from "@shared/lib/
 import { Avatar } from "@shared/ui/Avatar";
 import { Button } from "@shared/ui/Button";
 import { Input } from "@shared/ui/Input";
-import { type FormEvent, Fragment, type KeyboardEvent, type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Fragment, type KeyboardEvent, type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
 import { groupFits, nameFit, searchFits, startingList } from "./eve-fit";
 import { FITS_CLOSE, FITS_OPEN, FITS_PINNED } from "./FitsWatch";
+import { copyText } from "@shared/lib/copy-text";
 
 /** Os campos no tamanho do painel, como os da rota. */
 const COMPACT_INPUT = "h-8! rounded-md! px-2! text-xs!";
@@ -179,7 +181,7 @@ function FitResults({
 
   // A área de transferência aceita a escrita logo depois do clique da pessoa; o jogo importa de lá.
   function copy(fit: EveFit) {
-    navigator.clipboard.writeText(fit.eft).then(
+    copyText(fit.eft).then(
       () => {
         setCopied(fit.id);
         setCopyFailed(false);
@@ -239,13 +241,12 @@ function AddFit({ communityId, folders, onDone }: { communityId: string; folders
   // O painel já tem o teclado (pegou ao abrir): o foco vai direto para a colagem.
   useEffect(() => area.current?.focus(), []);
 
-  function submit(event: FormEvent) {
-    event.preventDefault();
+  function submit() {
     add.mutate({ eft: nameFit(eft, name), folder }, { onSuccess: onDone });
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-1.5">
+    <PanelForm onSubmit={submit} className="flex flex-col gap-1.5">
       <textarea
         ref={area}
         aria-label={t("eve.fitsPaste")}
@@ -273,6 +274,6 @@ function AddFit({ communityId, folders, onDone }: { communityId: string; folders
           {t("eve.fitsAdd")}
         </Button>
       </div>
-    </form>
+    </PanelForm>
   );
 }

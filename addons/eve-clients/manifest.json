@@ -20,7 +20,7 @@
         "en": "Switch EVE Accounts",
         "es": "Cambiar de cuenta de EVE"
       },
-      "default": "Ctrl+Shift+PageDown"
+      "default": "Ctrl+Shift+End"
     },
     {
       "id": "thumbnails",

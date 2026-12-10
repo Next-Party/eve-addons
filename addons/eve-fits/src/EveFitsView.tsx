@@ -1,14 +1,16 @@
-import { type FormEvent, Fragment, useState } from "react";
+import { type ChangeEvent, type FormEvent, Fragment, useRef, useState } from "react";
 import { useCommunities } from "@shared/host/account";
 import { ApiError } from "@shared/host/api";
 import { useT } from "@shared/i18n";
 import { groupFits, nameFit, searchFits } from "./eve-fit";
+import { type FitText, fitsToXml, readFitsFile, splitEft } from "./eve-fit-file";
 import { useAddEveFit, useEveFits, useEveTypes, useMoveEveFit, useRemoveEveFit } from "@shared/lib/queries-eve-tools";
 import { Avatar } from "@shared/ui/Avatar";
 import { Button } from "@shared/ui/Button";
 import { ConfirmDialog } from "@shared/ui/ConfirmDialog";
 import { Input } from "@shared/ui/Input";
 import { Notice } from "@shared/ui/Notice";
+import { copyText } from "@shared/lib/copy-text";
 
 /** Builds do EVE (ADR 0080): cola e copia no formato do próprio jogo (EFT). As pessoais, ou as de um servidor. */
 export function EveFitsView() {
@@ -64,25 +66,84 @@ function FitList({ communityId }: { communityId: string }) {
   const shown = searchFits(fits.data ?? [], search);
   const folders = groupFits(fits.data ?? []).flatMap(([group]) => (group ? [group] : []));
   const failure = add.error ?? move.error ?? remove.error ?? fits.error;
+  const [importing, setImporting] = useState(false);
+  const [imported, setImported] = useState<number | null>(null);
+  const file = useRef<HTMLInputElement>(null);
+
+  /** Guarda as builds uma a uma, no grupo escolhido; para na primeira recusa (o erro aparece embaixo). */
+  async function saveAll(list: readonly FitText[], group: string): Promise<number> {
+    let saved = 0;
+    setImporting(true);
+    try {
+      for (const fit of list) {
+        await add.mutateAsync({ eft: fit.eft, folder: group });
+        saved++;
+      }
+    } catch {
+      // O erro da mutação já aparece no aviso.
+    } finally {
+      setImporting(false);
+    }
+    return saved;
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    add.mutate({ eft: nameFit(eft, name), folder }, {
-      onSuccess: () => {
-        setAdding(false);
-        setEft("");
-        setName("");
-      },
-    });
+    const done = () => {
+      setAdding(false);
+      setEft("");
+      setName("");
+    };
+    // Várias builds coladas de uma vez: cada uma com o nome dela.
+    const many = splitEft(eft);
+    if (many.length > 1) {
+      void saveAll(many, folder).then((count) => {
+        setImported(count);
+        if (count === many.length) done();
+      });
+      return;
+    }
+    add.mutate({ eft: nameFit(eft, name), folder }, { onSuccess: done });
+  }
+
+  async function importFile(event: ChangeEvent<HTMLInputElement>) {
+    const chosen = event.target.files?.[0];
+    event.target.value = "";
+    if (!chosen) return;
+    const list = readFitsFile(await chosen.text());
+    setImported(list.length === 0 ? 0 : await saveAll(list, ""));
+  }
+
+  function exportFile() {
+    const list = fits.data ?? [];
+    const url = URL.createObjectURL(new Blob([fitsToXml(list)], { type: "application/xml" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "fittings.xml";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   return (
     <>
       {adding ? null : (
-        <Button className="self-start" onClick={() => setAdding(true)}>
-          {t("eve.fitsAdd")}
-        </Button>
+        <div className="flex flex-col gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button onClick={() => setAdding(true)}>{t("eve.fitsAdd")}</Button>
+            <Button variant="secondary" loading={importing} onClick={() => file.current?.click()}>
+              {t("eve.fitsImportFile")}
+            </Button>
+            <Button variant="secondary" disabled={!fits.data?.length} onClick={exportFile}>
+              {t("eve.fitsExportFile")}
+            </Button>
+            <input ref={file} type="file" accept=".xml,.txt,text/xml,text/plain" className="hidden" onChange={(event) => void importFile(event)} />
+          </div>
+          <p className="text-xs text-ink-500">{t("eve.fitsFileHint")}</p>
+        </div>
       )}
+      {imported !== null ? (
+        <Notice tone={imported > 0 ? "info" : "error"}>{imported > 0 ? t("eve.fitsImported", { count: imported }) : t("eve.fitsImportNone")}</Notice>
+      ) : null}
       <form onSubmit={submit} className={adding ? "flex flex-col items-start gap-3" : "hidden"}>
         <textarea
           aria-label={t("eve.fitsPaste")}
@@ -90,7 +151,7 @@ function FitList({ communityId }: { communityId: string }) {
           value={eft}
           onChange={(event) => setEft(event.target.value)}
           rows={5}
-          maxLength={8000}
+          maxLength={64000}
           required
           className="w-full rounded-[10px] border border-line-strong bg-base-900 px-3 py-2 font-mono text-xs text-ink-100 placeholder:text-ink-600"
         />
@@ -130,7 +191,7 @@ function FitList({ communityId }: { communityId: string }) {
                   <Button
                     size="sm"
                     variant="secondary"
-                    onClick={() => void navigator.clipboard.writeText(fit.eft).then(() => setCopied(fit.id), () => setCopied(null))}
+                    onClick={() => void copyText(fit.eft).then(() => setCopied(fit.id), () => setCopied(null))}
                   >
                     {t(copied === fit.id ? "eve.fitsCopied" : "eve.fitsCopy")}
                   </Button>

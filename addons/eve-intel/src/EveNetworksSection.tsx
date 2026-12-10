@@ -1,3 +1,4 @@
+import { copyText } from "@shared/lib/copy-text";
 import { type FormEvent, useEffect, useId, useState } from "react";
 import { useCurrentUserId } from "@shared/host/account";
 import { ApiError } from "@shared/host/api";
@@ -276,8 +277,15 @@ function NetworkDetail({ id, onClose }: { id: string; onClose: () => void }) {
             <div className="flex flex-col gap-2">
               <p className="text-xs font-bold text-ink-300">{t("eve.networkInvite")}</p>
               <div className="flex items-center gap-2">
-                <code className="min-w-0 flex-1 truncate rounded-[8px] bg-base-950 px-3 py-2 text-xs text-ink-200">{link}</code>
-                <Button size="sm" variant="secondary" onClick={() => void navigator.clipboard.writeText(link).then(() => setCopied(true))}>
+                {/* Um campo só de leitura: o link inteiro dá para selecionar e copiar à mão, mesmo cortado na tela. */}
+                <input
+                  readOnly
+                  aria-label={t("eve.networkInvite")}
+                  value={link}
+                  onFocus={(event) => event.currentTarget.select()}
+                  className="min-w-0 flex-1 rounded-[8px] bg-base-950 px-3 py-2 font-mono text-xs text-ink-200 outline-none select-text focus:ring-1 focus:ring-brand-500"
+                />
+                <Button size="sm" variant="secondary" onClick={() => void copyText(link).then(() => setCopied(true), () => setCopied(false))}>
                   {t(copied ? "eve.networkInviteCopied" : "eve.networkInviteCopy")}
                 </Button>
               </div>
@@ -358,6 +366,10 @@ function NetworkDetail({ id, onClose }: { id: string; onClose: () => void }) {
                 {t("eve.networkLeave")}
               </Button>
             ) : null}
+            {/* Ao criar a rede, esta janela abre sozinha (para copiar o convite): fechar não pode depender só do X. */}
+            <Button size="sm" onClick={onClose}>
+              {t("common.close")}
+            </Button>
           </div>
           <ConfirmDialog
             open={deleting}

@@ -6,7 +6,7 @@ import { useEffect } from "react";
 /** O atalho do mapa foi apertado: o painel abre a anotação, ou fecha se já estava aberta. */
 export const MAP_EDIT = "map.edit";
 /** A tecla padrão do atalho `open` do manifesto; quem hospeda troca pela que a pessoa escolheu. */
-const OPEN_KEY = "Ctrl+Alt+KeyW";
+const OPEN_KEY = "Ctrl+Alt+KeyH";
 
 /**
  * A página de fundo do mapa de wormholes: só ouve o atalho. Fica aqui, e não no painel, porque a página de fundo vive

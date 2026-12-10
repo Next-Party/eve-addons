@@ -3,6 +3,7 @@ import { acceleratorKeys, DEFAULT_OVERLAY_SHORTCUTS, formatAccelerator, IDLE_REC
 import { type MessageKey, useT } from "../i18n";
 import { hasShortcutEditor } from "../lib/app-features";
 import { KeyCaps } from "../ui/KeyCaps";
+import { eveGameShortcut } from "../lib/eve-game-keys";
 
 const NAMES: Record<OverlayShortcut, MessageKey> = { edit: "eve.keyEdit", hide: "eve.keyHide", clients: "eve.keyClients", scan: "eve.keyScan", report: "eve.keyReport", market: "eve.keyMarket", help: "eve.keyHelp", suspect: "eve.keySuspect", route: "eve.keyRoute" };
 
@@ -44,6 +45,12 @@ export function OverlayShortcutRows({ ids }: { ids: readonly OverlayShortcut[] }
     if (outcome.type !== "commit" && outcome.type !== "clear") return;
     const accelerator = outcome.type === "clear" ? DEFAULT_OVERLAY_SHORTCUTS[id] : outcome.accelerator;
     const taken = (Object.keys(NAMES) as OverlayShortcut[]).some((other) => other !== id && shortcuts[other] === accelerator);
+    // A tecla escolhida não pode ser um atalho padrão do EVE: o jogo também reagiria.
+    const game = outcome.type === "commit" ? eveGameShortcut(accelerator) : null;
+    if (game) {
+      setError(t("eve.keyGame", { action: game }));
+      return;
+    }
     // Continua gravando: dá para apertar outra tecla na hora.
     if (taken || !toElectron(accelerator)) {
       setError(t(taken ? "eve.keyTaken" : "eve.keyInvalid"));

@@ -1,4 +1,5 @@
 import { PanelBody } from "@shared/components/PanelBody";
+import { PanelForm } from "@shared/components/PanelForm";
 import { ApiError } from "@shared/host/api";
 import { desktopOverlayInteract } from "@shared/host/desktop";
 import { useVoiceConnectionStore } from "@shared/host/voice";
@@ -11,7 +12,7 @@ import { type EveMapChange, type EveMapLink, useChangeEveMap, useEveMap } from "
 import { Button } from "@shared/ui/Button";
 import { Input } from "@shared/ui/Input";
 import clsx from "clsx";
-import { type FormEvent, type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { buildChains, type EveMapNode, type EveMapNote, mapAddition, nextMass } from "./eve-map";
 import { findWormhole } from "./eve-wormholes";
 import { MAP_EDIT } from "./MapWatch";
@@ -215,8 +216,7 @@ function NoteForm({ grab, lastFrom, pending, onSubmit, onDone }: { grab: boolean
     };
   }, [grab]);
 
-  function submit(event: FormEvent) {
-    event.preventDefault();
+  function submit() {
     onSubmit(note);
   }
 
@@ -225,7 +225,7 @@ function NoteForm({ grab, lastFrom, pending, onSubmit, onDone }: { grab: boolean
   }
 
   return (
-    <form onSubmit={submit} onKeyDown={onKeyDown} className="flex flex-col gap-1.5">
+    <PanelForm onSubmit={submit} onKeyDown={onKeyDown} className="flex flex-col gap-1.5">
       <div className="grid grid-cols-2 gap-1.5">
         <Input ref={signature} label={t("eve.mapSignature")} value={note.signature} onChange={set("signature")} placeholder="ABC-123" maxLength={7} containerClassName="gap-0.5" className={COMPACT_INPUT} />
         <Input label={t("eve.wormholeCode")} value={note.type} onChange={set("type")} placeholder="H296" maxLength={4} containerClassName="gap-0.5" className={COMPACT_INPUT} />
@@ -245,6 +245,6 @@ function NoteForm({ grab, lastFrom, pending, onSubmit, onDone }: { grab: boolean
           {t("eve.mapAdd")}
         </Button>
       </div>
-    </form>
+    </PanelForm>
   );
 }
