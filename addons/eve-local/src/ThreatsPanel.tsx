@@ -34,6 +34,8 @@ const STANDING: Partial<Record<EveThreat, "terrible" | "bad" | "good">> = { high
 
 /** O que aparece ao lado do nome, como no manifesto (`colunas`). */
 const DEFAULT_COLUMNS = ["reputacao", "naves", "nota", "alianca", "perigo"] as const;
+/** Com "Todas", a lista rola só depois de 80% da altura da tela. */
+const SCREEN_SHARE_PX = () => Math.round((window.screen?.availHeight || 1080) * 0.8);
 /** O máximo da opção "Linhas" no manifesto: lá ele é "Todas", e a lista não rola. */
 const ALL_ROWS = 30;
 
@@ -161,8 +163,14 @@ export function ThreatsPanel() {
         // Mais linhas do que cabem na tela: rola, em vez de espremer colunas.
         <ul
           ref={list}
-          className={clsx(style.rows, "grid grid-flow-col gap-x-3", !limited && "max-h-[80vh] overflow-y-auto")}
-          style={{ gridTemplateRows: `repeat(${gridRows}, auto)`, gridTemplateColumns: `repeat(${gridColumns}, minmax(0, 1fr))` }}
+          className={clsx(style.rows, "grid grid-flow-col gap-x-3", !limited && "overflow-y-auto")}
+          style={{
+            gridTemplateRows: `repeat(${gridRows}, auto)`,
+            gridTemplateColumns: `repeat(${gridColumns}, minmax(0, 1fr))`,
+            // 80% da tela, e não `80vh`: dentro do iframe o `vh` é a altura do próprio painel, que é a do conteúdo, e a
+            // lista se espremia sozinha a cada medida.
+            ...(limited ? {} : { maxHeight: SCREEN_SHARE_PX() }),
+          }}
         >
           {shown.map((pilot) => (
             // Sem reticências: o que não cabe na linha (naves, nota, aliança) desce para a de baixo.

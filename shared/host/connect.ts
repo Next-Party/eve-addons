@@ -6,8 +6,8 @@ export interface PageIdentity {
   role: PageRole;
   panel?: string;
   /**
-   * Painel que abre na largura que o conteúdo pede (colunas que a pessoa escolhe no cartão de opções): o motor usa a
-   * `width` do manifesto como mínimo, até a pessoa puxar a borda.
+   * Painel que abre exatamente na largura que o conteúdo pede (colunas que a pessoa escolhe no cartão de opções), nunca
+   * mais estreito que a barra de título, até a pessoa puxar a borda.
    */
   autoWidth?: boolean;
 }
