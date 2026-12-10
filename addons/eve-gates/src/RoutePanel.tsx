@@ -8,7 +8,7 @@ import { useT } from "@shared/i18n";
 import { routeFromStops, useWatchedRoute } from "@shared/lib/eve-route";
 import { type EveRoutePanel, type EveRouteSystem, eveSecurityStep, minutesSince } from "@shared/lib/eve-watch";
 import { useMessages } from "@shared/lib/page-messages";
-import { isPreview, usePanelOption, usePanelState } from "@shared/lib/panel";
+import { isPreview, usePanelOption, usePanelState, useShowRows } from "@shared/lib/panel";
 import { type EveGateActivity, useEveGateCamps } from "@shared/lib/queries-eve";
 import { useNow } from "@shared/lib/use-now";
 import clsx from "clsx";
@@ -115,6 +115,9 @@ function sampleCamps(now: number): EveGateActivity[] {
  * Os portões perigosos agora (os mesmos da interface), recolhidos num título: aberto, cresce para baixo, sem empurrar
  * a rota. Só consulta com a opção ligada; na prévia, o exemplo.
  */
+/** O máximo de "Portões visíveis" no manifesto: lá ele é "Todos". */
+const CAMPS_ALL = 20;
+
 function CampsSection({ preview, limit, open, onToggle }: { preview: boolean; limit: number; open: boolean; onToggle: () => void }) {
   const t = useT();
   const listId = useId();
@@ -123,6 +126,9 @@ function CampsSection({ preview, limit, open, onToggle }: { preview: boolean; li
   const data = sample ?? query.data;
   const gates = data?.gates ?? [];
   const camped = gates.some((gate) => gate.camped);
+  // "Portões visíveis": quantos aparecem de uma vez; o resto rola. No máximo ("Todos"), não limita.
+  const box = useRef<HTMLDivElement>(null);
+  useShowRows(box, limit >= CAMPS_ALL ? 0 : limit, [gates, open]);
   return (
     <div className="mt-1 border-t border-line pt-1">
       <button type="button" aria-expanded={open} aria-controls={listId} onClick={onToggle} className="flex w-full items-center gap-1.5 text-left font-semibold text-ink-300 hover:text-ink-100">
@@ -137,7 +143,11 @@ function CampsSection({ preview, limit, open, onToggle }: { preview: boolean; li
           {query.isError && !sample ? <p className="text-danger-400">{t("eve.campsFailed")}</p> : null}
           {data && !data.live ? <p className="text-warning-400">{t("eve.notLive")}</p> : null}
           {data?.live && gates.length === 0 ? <p className="text-ink-400">{t("eve.campsEmpty")}</p> : null}
-          {gates.length > 0 ? <EveGateList compact gates={gates.slice(0, limit)} /> : null}
+          {gates.length > 0 ? (
+            <div ref={box}>
+              <EveGateList compact gates={gates} />
+            </div>
+          ) : null}
         </div>
       ) : null}
     </div>

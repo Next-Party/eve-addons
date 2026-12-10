@@ -18,12 +18,36 @@
       "settings": [
         {
           "id": "count",
-          "label": "Alertas na tela",
+          "label": "Alertas visíveis",
           "type": "range",
           "default": 3,
           "min": 1,
           "max": 10,
-          "step": 1
+          "step": 1,
+          "maxLabel": "Todos",
+          "hint": "Quantos aparecem de uma vez, os novos em cima; o resto rola dentro do painel."
+        },
+        {
+          "id": "detalhes",
+          "label": "Em cada alerta",
+          "type": "multi",
+          "default": [
+            "distancia",
+            "idade"
+          ],
+          "section": "Alertas",
+          "options": [
+            {
+              "value": "distancia",
+              "label": "Distância",
+              "hint": "Em saltos, de onde você está."
+            },
+            {
+              "value": "idade",
+              "label": "Há quanto tempo",
+              "hint": "Aparece depois de 5 minutos, em degraus."
+            }
+          ]
         },
         {
           "id": "clear",
@@ -33,31 +57,23 @@
           "hint": "O sistema que alguém disse estar limpo, em cinza, até sair da lista."
         },
         {
-          "id": "distance",
-          "label": "Mostrar a distância em saltos",
-          "type": "toggle",
-          "default": true
-        },
-        {
-          "id": "age",
-          "label": "Mostrar há quanto tempo",
-          "type": "toggle",
-          "default": true,
-          "hint": "A idade aparece depois de 5 minutos, em degraus."
-        },
-        {
           "id": "settings",
           "label": "Ajustes no card",
           "type": "toggle",
           "default": true,
-          "hint": "O título recolhível embaixo dos alertas. O atalho de abrir os alertas no jogo abre mesmo com esta desligada."
+          "hint": "O título recolhível embaixo dos alertas. O atalho de abrir os alertas no jogo abre mesmo com esta desligada.",
+          "section": "Ajustes"
         },
         {
           "id": "settings-open",
           "label": "Ajustes já abertos",
           "type": "toggle",
           "default": false,
-          "hint": "Ligada, o card fica na tela mesmo sem alertas, com os Ajustes abertos."
+          "hint": "Ligada, o card fica na tela mesmo sem alertas, com os Ajustes abertos.",
+          "showIf": {
+            "id": "settings",
+            "value": true
+          }
         }
       ]
     }

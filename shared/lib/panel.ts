@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
-import { addonPages } from "../host/pages";
+import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { addonPages, showRows } from "../host/pages";
 import { useFromBackground } from "./page-messages";
 import { eveSampleState } from "./panel-sample";
 import type { EvePanelSample } from "./eve-watch";
@@ -29,7 +29,7 @@ export function usePanelState<T>(type: string, sample: (state: EvePanelSample) =
 
 const NONE: Readonly<Record<string, never>> = Object.freeze({});
 
-function currentOptions(): Readonly<Record<string, boolean | number | string>> {
+function currentOptions(): Readonly<Record<string, boolean | number | string | readonly string[]>> {
   try {
     return addonPages().options();
   } catch {
@@ -53,6 +53,27 @@ export function usePanelOption<T extends boolean | number | string>(id: string, 
   const options = useSyncExternalStore(subscribeOptions, currentOptions, currentOptions);
   const value = options[id];
   return typeof value === typeof fallback ? (value as T) : fallback;
+}
+
+/**
+ * Uma opção de várias escolhas do painel (`multi`): a lista marcada, na ordem em que a pessoa marcou. `fallback` é o
+ * padrão do manifesto.
+ */
+export function usePanelList(id: string, fallback: readonly string[]): readonly string[] {
+  const options = useSyncExternalStore(subscribeOptions, currentOptions, currentOptions);
+  const value = options[id];
+  return Array.isArray(value) && value.every((item) => typeof item === "string") ? (value as readonly string[]) : fallback;
+}
+
+/**
+ * A opção "Linhas" de um painel: mostra só as primeiras `rows` linhas da caixa e o resto rola por dentro, com a barra
+ * fina e as bordas em degradê do kit. `rows` 0 (ou "Todas") não limita. Mede de novo a cada desenho (`deps`).
+ */
+export function useShowRows(box: RefObject<HTMLElement | null>, rows: number, deps: readonly unknown[], rowSelector?: string): void {
+  useLayoutEffect(() => {
+    if (box.current) showRows(box.current, rows, rowSelector);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, rowSelector, ...deps]);
 }
 
 /**

@@ -20,7 +20,8 @@
           "id": "crumbs",
           "label": "Barra de sistemas",
           "type": "toggle",
-          "default": true
+          "default": true,
+          "section": "Na rota"
         },
         {
           "id": "gates",
@@ -33,23 +34,34 @@
           "label": "Portões perigosos agora",
           "hint": "A lista de todo o New Eden, recolhida num título embaixo da rota.",
           "type": "toggle",
-          "default": true
+          "default": true,
+          "section": "Portões perigosos"
         },
         {
           "id": "camps-open",
           "label": "Lista de portões já aberta",
           "hint": "Desligada, a lista começa recolhida e abre com um clique.",
           "type": "toggle",
-          "default": false
+          "default": false,
+          "showIf": {
+            "id": "camps",
+            "value": true
+          }
         },
         {
           "id": "camps-count",
-          "label": "Portões na lista",
+          "label": "Portões visíveis",
           "type": "range",
           "default": 8,
           "min": 3,
           "max": 20,
-          "step": 1
+          "step": 1,
+          "showIf": {
+            "id": "camps",
+            "value": true
+          },
+          "maxLabel": "Todos",
+          "hint": "Quantos aparecem de uma vez; o resto rola dentro do painel."
         },
         {
           "id": "mode",
@@ -66,7 +78,8 @@
               "value": "shortest",
               "label": "Mais curta"
             }
-          ]
+          ],
+          "section": "Rota nova"
         }
       ]
     }

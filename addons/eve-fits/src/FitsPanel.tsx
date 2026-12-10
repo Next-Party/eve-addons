@@ -5,7 +5,7 @@ import { ApiError } from "@shared/host/api";
 import { desktopOverlayInteract } from "@shared/host/desktop";
 import { useT } from "@shared/i18n";
 import { sendTo, useFromBackground } from "@shared/lib/page-messages";
-import { isPreview, usePanelClose, usePanelOption } from "@shared/lib/panel";
+import { isPreview, usePanelClose, usePanelOption, useShowRows } from "@shared/lib/panel";
 import { eveSampleFits } from "@shared/lib/panel-sample";
 import { type EveFit, useAddEveFit, useEveFits, useEveTypes } from "@shared/lib/queries-eve-tools";
 import { Avatar } from "@shared/ui/Avatar";
@@ -156,6 +156,9 @@ function LiveFits({ communityId, adding, onAdding, ...props }: ResultsProps & { 
   );
 }
 
+/** O máximo de "Builds visíveis" no manifesto: lá ele é "Todas". */
+const FITS_ALL = 30;
+
 /** A busca e a lista, por grupo como na interface, até o limite da opção. */
 function FitResults({
   fits,
@@ -175,8 +178,10 @@ function FitResults({
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => void (timer.current && clearTimeout(timer.current)), []);
   const found = searchFits(fits, search);
-  const shown = found.slice(0, limit);
-  const grouped = groupFits(shown);
+  // "Builds visíveis": quantas aparecem de uma vez; o resto rola. No máximo ("Todas"), não limita.
+  const grouped = groupFits(found);
+  const box = useRef<HTMLDivElement>(null);
+  useShowRows(box, limit >= FITS_ALL ? 0 : limit, [found], "li");
   const hasFolders = grouped.some(([group]) => group !== "");
 
   // A área de transferência aceita a escrita logo depois do clique da pessoa; o jogo importa de lá.
@@ -199,32 +204,33 @@ function FitResults({
       <Input ref={searchField} aria-label={t("eve.fitsSearch")} placeholder={t("eve.fitsSearch")} value={search} onChange={(event) => onSearch(event.target.value)} maxLength={80} className={COMPACT_INPUT} />
       {copyFailed ? <p className="text-danger-400">{t("eve.fitsPanelCopyFailed")}</p> : null}
       {loaded && found.length === 0 ? <p className="text-ink-400">{t("eve.fitsEmpty")}</p> : null}
-      {grouped.map(([group, members]) => (
-        <Fragment key={group}>
-          {hasFolders ? <p className="mt-1 font-semibold text-ink-300">{group || t("eve.fitsNoFolder")}</p> : null}
-          <ul className="flex flex-col divide-y divide-line">
-            {members.map((fit) => (
-              <li key={fit.id} className="flex flex-col gap-1 py-1">
-                <div className="flex items-center gap-2">
-                  <Avatar name={fit.ship} src={types?.[fit.ship] ? `https://images.evetech.net/types/${types[fit.ship]}/icon?size=32` : null} id={fit.ship} size={24} shape="square" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold text-ink-100">{fit.name}</p>
-                    <p className="truncate text-ink-500">{withAuthor && fit.author ? `${fit.ship} · ${fit.author}` : fit.ship}</p>
+      <div ref={box}>
+        {grouped.map(([group, members]) => (
+          <Fragment key={group}>
+            {hasFolders ? <p className="mt-1 font-semibold text-ink-300">{group || t("eve.fitsNoFolder")}</p> : null}
+            <ul className="flex flex-col divide-y divide-line">
+              {members.map((fit) => (
+                <li key={fit.id} className="flex flex-col gap-1 py-1">
+                  <div className="flex items-center gap-2">
+                    <Avatar name={fit.ship} src={types?.[fit.ship] ? `https://images.evetech.net/types/${types[fit.ship]}/icon?size=32` : null} id={fit.ship} size={24} shape="square" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold text-ink-100">{fit.name}</p>
+                      <p className="truncate text-ink-500">{withAuthor && fit.author ? `${fit.ship} · ${fit.author}` : fit.ship}</p>
+                    </div>
+                    <button type="button" aria-expanded={open === fit.id} onClick={() => setOpen(open === fit.id ? null : fit.id)} className="text-ink-400 hover:text-ink-100">
+                      {t(open === fit.id ? "eve.fitsPanelHide" : "eve.fitsShow")}
+                    </button>
+                    <Button size="sm" variant="secondary" className="h-7! px-2!" onClick={() => copy(fit)}>
+                      {t(copied === fit.id ? "eve.fitsCopied" : "eve.fitsCopy")}
+                    </Button>
                   </div>
-                  <button type="button" aria-expanded={open === fit.id} onClick={() => setOpen(open === fit.id ? null : fit.id)} className="text-ink-400 hover:text-ink-100">
-                    {t(open === fit.id ? "eve.fitsPanelHide" : "eve.fitsShow")}
-                  </button>
-                  <Button size="sm" variant="secondary" className="h-7! px-2!" onClick={() => copy(fit)}>
-                    {t(copied === fit.id ? "eve.fitsCopied" : "eve.fitsCopy")}
-                  </Button>
-                </div>
-                {open === fit.id ? <pre className="max-h-48 overflow-y-auto font-mono whitespace-pre-wrap text-ink-300 select-text">{fit.eft}</pre> : null}
-              </li>
-            ))}
-          </ul>
-        </Fragment>
-      ))}
-      {found.length > shown.length ? <p className="text-ink-500">{t("eve.fitsPanelMore", { count: found.length - shown.length })}</p> : null}
+                  {open === fit.id ? <pre className="max-h-48 overflow-y-auto font-mono whitespace-pre-wrap text-ink-300 select-text">{fit.eft}</pre> : null}
+                </li>
+              ))}
+            </ul>
+          </Fragment>
+        ))}
+      </div>
     </>
   );
 }
