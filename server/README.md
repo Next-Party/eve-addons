@@ -56,6 +56,8 @@ base64 -w0 privada.der                                                       # a
 docker compose up -d --build   # 256 MB, meia CPU, rede própria, sem porta publicada
 ```
 
+Ao partir, ele bloqueia os endereços de redes internas (10/8, 172.16/12, 192.168/16 e afins) e só depois vira um usuário sem privilégio: não alcança banco nem outro serviço de quem hospeda, nem pelo IP.
+
 O contêiner só é alcançado pela rede `nextparty-eve-addons-api`. Quem serve as páginas dos addons entra nela e repassa `/api/` da mesma origem para `nextparty-eve-addons-api:8080`; por isso não há CORS.
 
 Sem Docker: `NEXTPARTY_PUBLIC_KEY=… node src/main.ts`. Os testes rodam com os do repositório: `npx vitest run server`.

@@ -1,5 +1,5 @@
-# O serviço dos addons do EVE, sozinho: rede própria (nenhum outro serviço de quem hospeda está nela, nem o banco) e
-# teto de memória, CPU e processos. Se ele cair ou travar, só os addons do EVE param.
+# O serviço dos addons do EVE, sozinho: rede própria, sem caminho para as redes internas de quem hospeda, e teto de
+# memória, CPU e processos. Se ele cair ou travar, só os addons do EVE param.
 #
 #   NEXTPARTY_PUBLIC_KEY=… docker compose up -d --build
 #
@@ -19,6 +19,19 @@ services:
       # Só um leitor do zKillboard por IP: ligue depois que nenhum outro programa do servidor ler o fluxo.
       ZKILLBOARD_FEED: ${ZKILLBOARD_FEED:-off}
     volumes: [dados:/data]
+    # A rede própria não basta: pelo IP, o Docker deixa um contêiner chegar às portas publicadas de outra rede, até às que
+    # só abrem em 127.0.0.1 (um banco, por exemplo). Por isso ele parte como root, fecha os endereços internos e só então
+    # vira o usuário comum, sem privilégio para reabrir. Se não conseguir fechar, não sobe.
+    user: root
+    command:
+      - sh
+      - -ec
+      - |
+        for rede in 10.0.0.0/8 100.64.0.0/10 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16; do
+          ip route replace blackhole "$$rede"
+        done
+        exec su node -s /bin/sh -c 'exec node --max-old-space-size=160 src/main.ts'
+    cap_add: [NET_ADMIN, SETUID, SETGID]
     networks: [servico]
     mem_limit: 256m
     memswap_limit: 256m
