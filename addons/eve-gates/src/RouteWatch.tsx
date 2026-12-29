@@ -3,7 +3,7 @@ import { toElectron, useOverlayShortcuts } from "@shared/host/hotkeys";
 import { desktopPermission, playNotificationSound } from "@shared/host/notify";
 import { useT } from "@shared/i18n";
 import { useWatchedRoute } from "@shared/lib/eve-route";
-import { type EveRoutePanel, type EveRouteSystem, newIncidents, routeIncidents } from "@shared/lib/eve-watch";
+import { type EveRoutePanel, type EveRouteSystem, leftHighSec, newIncidents, routeIncidents } from "@shared/lib/eve-watch";
 import { sendTo, usePublish, useShared } from "@shared/lib/page-messages";
 import { INTEL_SYSTEMS_KEY } from "@shared/lib/shared-keys";
 import { type EveRouteInput, useEveRoute } from "@shared/lib/queries-eve";
@@ -37,14 +37,17 @@ export function RouteWatch() {
   const known = useRef<{ route: EveRouteInput; incidents: Set<string> } | null>(null);
   useEffect(() => {
     if (!watched || !data) return;
-    const incidents = routeIncidents(data.hops);
+    const incidents = routeIncidents(data.hops, data.avoided);
     const fresh = newIncidents(known.current?.route === watched ? known.current.incidents : null, incidents);
     known.current = { route: watched, incidents: new Set(incidents) };
     if (fresh.length === 0) return;
     playNotificationSound();
     if (desktopPermission() === "granted") {
       try {
-        new Notification(t("eve.alertTitle"), { body: fresh.join(", "), tag: "eve-gates" });
+        const dodged = fresh.filter((system) => data.avoided?.some((gate) => gate.system === system));
+        const onRoute = fresh.filter((system) => !dodged.includes(system));
+        const body = [onRoute.join(", "), dodged.length > 0 ? t("eve.routeAvoided", { systems: dodged.join(", ") }) : ""].filter(Boolean).join("\n");
+        new Notification(t("eve.alertTitle"), { body, tag: "eve-gates" });
       } catch {
         // Bloqueado pelo sistema: o som e o painel continuam.
       }
@@ -60,10 +63,14 @@ export function RouteWatch() {
       jumps: hops.length - 1,
       live: data.live,
       gates: hops.flatMap((hop) => hop.gates),
+      avoided: data.avoided,
+      outside: leftHighSec(hops, watched.highSec),
+      wormholesDown: data.wormholesDown,
       systems: hops.map((hop): EveRouteSystem => ({
         name: hop.system,
         security: hop.security,
         alert: hop.gates.some((gate) => gate.camped) ? "camped" : intel.includes(hop.system) ? "intel" : hop.gates.length > 0 ? "kills" : null,
+        wormhole: hop.wormhole,
       })),
       intel,
     };

@@ -55,7 +55,22 @@ const ANSWERS: [RegExp, () => unknown][] = [
     }),
   ],
   [/eve\/networks/, () => [NETWORK, { ...NETWORK, id: "33333333-3333-3333-3333-333333333333", name: "Corp Aurora", public: true, approval: false, role: "member", members: 6, requests: 0, active: false }]],
-  [/eve\/route/, () => ({ live: true, hops: [hop("Jita", 0.9), hop("Perimeter", 0.9), hop("Urlen", 1), hop("Sirppala", 0.9), hop("Uedama", 0.5, [gate("Uedama", 0.5, "Sivala", 7, 3, true)]), hop("Sivala", 0.6), hop("Hatakani", 0.9)] })],
+  [
+    /eve\/route/,
+    () => ({
+      live: true,
+      hops: [
+        hop("Jita", 0.9),
+        hop("Perimeter", 0.9),
+        hop("Uedama", 0.5, [gate("Uedama", 0.5, "Sivala", 7, 3, true)]),
+        hop("Sivala", 0.6),
+        { ...hop("Thera", -1), wormhole: { signature: "AYZ-900", type: "Q063", maxShip: "medium", expiresAt: ago(-300) } },
+        { ...hop("Hatakani", 0.9), wormhole: { signature: "PXU-065", type: "E587", maxShip: "xlarge", expiresAt: ago(-120) } },
+      ],
+      avoided: [gate("Niarja", 0.5, "Madirmilire", 4, 6, true)],
+      wormholesDown: false,
+    }),
+  ],
   [/gate-camps/, () => ({ live: true, gates: [gate("Uedama", 0.5, "Sivala", 7, 3, true), gate("Tama", 0.3, "Nourvukaiken", 4, 8, true)] })],
   [/eve\/nearby/, () => [{ system: "Perimeter", jumps: 0 }, { system: "Jita", jumps: 1 }, { system: "Urlen", jumps: 1 }, { system: "Sirppala", jumps: 2 }, { system: "Uedama", jumps: 4 }]],
   [/eve\/local/, () => PILOTS],

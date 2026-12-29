@@ -5,6 +5,7 @@ import { useVoiceConnectionStore } from "@shared/host/voice";
 import { useT } from "@shared/i18n";
 import { numberFormat } from "@shared/i18n/intl";
 import { buildChains, type EveMapNode, mapAddition, nextMass } from "./eve-map";
+import { holeShip } from "@shared/lib/eve-watch";
 import { findWormhole } from "./eve-wormholes";
 import { formatRelativeTime } from "@shared/lib/format";
 import { type EveMapLink, type EveScoutHole, useChangeEveMap, useEveMap, useEveScout } from "@shared/lib/queries-eve-tools";
@@ -56,9 +57,6 @@ export function EveWormholesView() {
 
 const SPACE: Record<string, string> = { hs: "HighSec", ls: "LowSec", ns: "NullSec" };
 
-/** A maior nave que passa, como o EVE-Scout mede. */
-const SHIP: Record<string, string> = { small: "Destroyer", medium: "Battlecruiser", large: "Battleship", xlarge: "Freighter", capital: "Capital" };
-
 /** Os wormholes de Thera e Turnur, que o EVE-Scout mantém mapeados. */
 function Scout({ channelId }: { channelId: string | null }) {
   const t = useT();
@@ -86,7 +84,7 @@ function Scout({ channelId }: { channelId: string | null }) {
                 {hole.hub} → {hole.system}
               </span>
               <span className="min-w-0 flex-1 text-ink-400">
-                {SPACE[hole.class] ?? hole.class.toUpperCase()} · {hole.region} · {t("eve.scoutShip", { ship: SHIP[hole.maxShip] ?? hole.maxShip })}
+                {SPACE[hole.class] ?? hole.class.toUpperCase()} · {hole.region} · {t("eve.scoutShip", { ship: holeShip(hole.maxShip) })}
               </span>
               <span className="font-mono text-xs text-ink-300">
                 {hole.hubSignature} / {hole.signature}

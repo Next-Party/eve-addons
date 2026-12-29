@@ -3,13 +3,15 @@ import { type FormEvent, useState } from "react";
 import { ApiError } from "@shared/host/api";
 import { desktopPermission, requestDesktopPermission } from "@shared/host/notify";
 import { useT } from "@shared/i18n";
-import { routeFromStops, useWatchedRoute } from "@shared/lib/eve-route";
+import { initialRouteOptions, routeFromStops, useWatchedRoute } from "@shared/lib/eve-route";
+import { leftHighSec } from "@shared/lib/eve-watch";
 import { useEveGateCamps, useEveRoute } from "@shared/lib/queries-eve";
 import { Button } from "@shared/ui/Button";
 import { Notice } from "@shared/ui/Notice";
 import { Spinner } from "@shared/ui/Spinner";
 import { EveGateList, gateDangerColor } from "@shared/components/EveGateList";
-import { EveRouteMode, EveRouteStops } from "@shared/components/EveRouteFields";
+import { EveRouteDetours } from "@shared/components/EveRouteDetours";
+import { EveRouteChoices, EveRouteMode, EveRouteStops } from "@shared/components/EveRouteFields";
 import { EveSystem } from "@shared/components/EveSystem";
 import { AddonShortcutRows } from "@shared/components/AddonShortcutRows";
 
@@ -19,6 +21,7 @@ export function EveGatesView() {
   const { route: watched, setRoute } = useWatchedRoute();
   const [stops, setStops] = useState(watched?.stops ?? ["", ""]);
   const [highSec, setHighSec] = useState(watched?.highSec ?? true);
+  const [options, setOptions] = useState(() => initialRouteOptions(watched));
   const route = useEveRoute(watched);
   const camps = useEveGateCamps();
   const gates = route.data?.hops.flatMap((hop) => hop.gates) ?? [];
@@ -26,7 +29,7 @@ export function EveGatesView() {
 
   function check(event: FormEvent) {
     event.preventDefault();
-    const next = routeFromStops(stops, highSec);
+    const next = routeFromStops(stops, highSec, options);
     if (!next) return;
     if (desktopPermission() === "default") void requestDesktopPermission();
     setRoute(next);
@@ -49,6 +52,7 @@ export function EveGatesView() {
           <form onSubmit={check} className="flex flex-col gap-3">
             <EveRouteStops stops={stops} onChange={setStops} />
             <EveRouteMode highSec={highSec} onChange={setHighSec} />
+            <EveRouteChoices options={options} onChange={setOptions} />
             <Button type="submit" loading={route.isLoading} className="self-start">
               {t("eve.routeCheck")}
             </Button>
@@ -61,6 +65,12 @@ export function EveGatesView() {
               ) : route.data.live ? (
                 <Notice>{t("eve.routeClear", { count: route.data.hops.length - 1 })}</Notice>
               ) : null}
+              <EveRouteDetours
+                avoided={route.data.avoided}
+                systems={route.data.hops.map(({ system, wormhole }) => ({ name: system, wormhole }))}
+                outside={leftHighSec(route.data.hops, watched?.highSec === true)}
+                wormholesDown={route.data.wormholesDown}
+              />
               <div className="flex flex-wrap items-center gap-3">
                 <p className="min-w-0 flex-1 text-xs text-ink-500">{t("eve.routeHint")}</p>
                 <Button size="sm" variant="secondary" onClick={() => setRoute(null)}>

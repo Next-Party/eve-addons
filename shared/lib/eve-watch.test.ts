@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eveSecurity, eveSecurityStep, minutesSince, newIncidents, routeIncidents, searchNames } from "./eve-watch";
+import { eveSecurity, eveSecurityStep, leftHighSec, minutesSince, newIncidents, routeIncidents, searchNames } from "./eve-watch";
 
 describe("eve-watch", () => {
   it("avisa do incidente novo na rota e de quando ele vira camp, uma vez cada", () => {
@@ -13,8 +13,20 @@ describe("eve-watch", () => {
     const camp = routeIncidents([hop("Tama", true), hop("Uedama", true)]);
     expect(newIncidents(null, camp)).toEqual([]);
     expect(newIncidents(new Set(quiet), camp)).toEqual(["Tama", "Uedama"]);
+    // A rota que desviou do camp também avisa, uma vez.
+    const dodged = routeIncidents([hop("Tama")], [{ system: "Uedama", security: 0.5, to: "Sivala", kills: 2, lastKillAt: "", camped: true }]);
+    expect(newIncidents(new Set(quiet), dodged)).toEqual(["Uedama"]);
+    expect(newIncidents(new Set(dodged), dodged)).toEqual([]);
     // O camp que se desfaz não é novidade.
     expect(newIncidents(new Set(camp), quiet)).toEqual([]);
+  });
+
+  it("conta o que ficou fora do HighSec só na mais segura entre dois sistemas de HighSec", () => {
+    const route = [0.9, 0.45, 0.4, -1, 1].map((security) => ({ security }));
+    expect(leftHighSec(route, true)).toBe(2);
+    expect(leftHighSec(route, false)).toBe(0);
+    expect(leftHighSec(route.slice(0, 4), true)).toBe(0);
+    expect(leftHighSec([], true)).toBe(0);
   });
 
   it("completa o nome: antes quem começa com o texto", () => {

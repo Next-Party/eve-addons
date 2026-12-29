@@ -1,7 +1,8 @@
 import clsx from "clsx";
-import { useId } from "react";
+import { type KeyboardEvent, useId, useState } from "react";
 import { useT } from "../i18n";
-import { addRouteStop, canRemoveRouteStop, MAX_ROUTE_STOPS, removeRouteStop, routeStopLabel, setRouteStop } from "../lib/eve-route";
+import { addAvoided, addRouteStop, canRemoveRouteStop, MAX_AVOIDED, MAX_ROUTE_STOPS, removeRouteStop, routeStopLabel, setRouteStop } from "../lib/eve-route";
+import type { EveRouteOptions } from "../lib/queries-eve";
 import { Button } from "../ui/Button";
 import { CloseIcon } from "../ui/icons";
 import { EveSystemInput } from "./EveSystemInput";
@@ -68,5 +69,76 @@ export function EveRouteMode({ highSec, onChange, compact = false }: { highSec: 
         </label>
       ))}
     </fieldset>
+  );
+}
+
+/**
+ * O que a rota evita e usa: camps, wormholes de Thera e Turnur e a lista de sistemas a evitar. Enter ou sair do campo põe
+ * o sistema na lista, para ninguém checar a rota com um nome digitado e esquecido.
+ */
+export function EveRouteChoices({ options, onChange, compact = false }: { options: EveRouteOptions; onChange: (options: EveRouteOptions) => void; compact?: boolean }) {
+  const t = useT();
+  const [typed, setTyped] = useState("");
+
+  function add() {
+    if (!typed.trim()) return;
+    onChange({ ...options, avoid: addAvoided(options.avoid, typed) });
+    setTyped("");
+  }
+
+  function onKeyDown(event: KeyboardEvent) {
+    if (event.key !== "Enter" || !typed.trim()) return;
+    // Senão o Enter mandaria o formulário.
+    event.preventDefault();
+    add();
+  }
+
+  return (
+    <div className={clsx("flex flex-col text-ink-200", compact ? "gap-1.5 text-xs" : "gap-3 text-sm")}>
+      {(
+        [
+          ["avoidCamps", "eve.routeAvoidCamps", "eve.routeAvoidCampsHint"],
+          ["wormholes", "eve.routeWormholes", "eve.routeWormholesHint"],
+        ] as const
+      ).map(([key, label, hint]) => (
+        <label key={key} className={clsx("flex gap-2", compact ? "items-center" : "items-start")}>
+          <input type="checkbox" checked={options[key]} onChange={(event) => onChange({ ...options, [key]: event.target.checked })} className={clsx("accent-brand-500", !compact && "mt-1")} />
+          <span>
+            {t(label)}
+            {compact ? null : <span className="block text-xs text-ink-500">{t(hint)}</span>}
+          </span>
+        </label>
+      ))}
+      {options.avoid.length < MAX_AVOIDED ? (
+        <EveSystemInput
+          label={t("eve.routeAvoid")}
+          value={typed}
+          onChange={(event) => setTyped(event.target.value)}
+          onKeyDown={onKeyDown}
+          onBlur={add}
+          placeholder="Uedama"
+          containerClassName={compact ? "gap-0.5" : "w-44"}
+          className={compact ? COMPACT_INPUT : undefined}
+        />
+      ) : null}
+      {options.avoid.length > 0 ? (
+        <ul aria-label={t("eve.routeAvoid")} className="flex flex-wrap gap-1.5">
+          {options.avoid.map((system) => (
+            <li key={system} className="flex items-center gap-1 rounded-md border border-line bg-base-850 py-0.5 pr-0.5 pl-2 text-xs">
+              {system}
+              <Button
+                size="icon"
+                variant="ghost"
+                className={COMPACT_REMOVE}
+                aria-label={t("eve.routeAvoidRemove", { system })}
+                onClick={() => onChange({ ...options, avoid: options.avoid.filter((item) => item !== system) })}
+              >
+                <CloseIcon size={12} />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
   );
 }

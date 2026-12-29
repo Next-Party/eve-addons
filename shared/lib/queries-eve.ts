@@ -21,14 +21,42 @@ export interface EveGateActivity {
   camped: boolean;
 }
 
+/** O wormhole por que se chega a um sistema da rota; `signature` é a do lado de quem entra. */
+export interface EveRouteHole {
+  signature: string;
+  type: string;
+  maxShip: string;
+  expiresAt: string;
+}
+
 export interface EveRouteHop {
   system: string;
   security: number;
   kills: number;
   gates: EveGateActivity[];
+  /** Nulo: por stargate. */
+  wormhole?: EveRouteHole | null;
 }
 
-export interface EveRouteInput {
+export interface EveRouteAnswer {
+  live: boolean;
+  hops: EveRouteHop[];
+  /** Os camps de que a rota desviou. */
+  avoided?: EveGateActivity[];
+  /** O EVE-Scout não respondeu: a rota é só por stargates. */
+  wormholesDown?: boolean;
+}
+
+export interface EveRouteOptions {
+  /** Desvia dos portões com camp enquanto houver outro caminho. */
+  avoidCamps: boolean;
+  /** Usa os wormholes de Thera e Turnur. */
+  wormholes: boolean;
+  /** Sistemas em que a rota não entra. */
+  avoid: string[];
+}
+
+export interface EveRouteInput extends EveRouteOptions {
   /** Da origem ao destino, na ordem da viagem. */
   stops: string[];
   /** A mais segura, mesmo que mais longa; senão, a mais curta. */
@@ -52,12 +80,15 @@ export function useEveRoute(route: EveRouteInput | null) {
   return useQuery({
     queryKey: ["eve", "route", route] as const,
     queryFn: () =>
-      api.get<{ live: boolean; hops: EveRouteHop[] }>(
+      api.get<EveRouteAnswer>(
         `/api/v1/me/eve/route?${new URLSearchParams([
           ["from", route!.stops[0]!],
           ...route!.stops.slice(1, -1).map((stop) => ["via", stop]),
           ["to", route!.stops.at(-1)!],
           ["highSec", String(route!.highSec)],
+          ["avoidCamps", String(route!.avoidCamps)],
+          ["wormholes", String(route!.wormholes)],
+          ...route!.avoid.map((system) => ["avoid", system]),
         ])}`,
       ),
     enabled: route !== null,

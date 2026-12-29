@@ -1,11 +1,12 @@
 import { EveGateList } from "@shared/components/EveGateList";
-import { EveRouteMode, EveRouteStops } from "@shared/components/EveRouteFields";
+import { EveRouteDetours } from "@shared/components/EveRouteDetours";
+import { EveRouteChoices, EveRouteMode, EveRouteStops } from "@shared/components/EveRouteFields";
 import { EveSystem } from "@shared/components/EveSystem";
 import { PanelBody } from "@shared/components/PanelBody";
 import { PanelForm } from "@shared/components/PanelForm";
 import { desktopOverlayInteract } from "@shared/host/desktop";
 import { useT } from "@shared/i18n";
-import { routeFromStops, useWatchedRoute } from "@shared/lib/eve-route";
+import { initialRouteOptions, routeFromStops, useWatchedRoute } from "@shared/lib/eve-route";
 import { type EveRoutePanel, type EveRouteSystem, eveSecurityStep, minutesSince } from "@shared/lib/eve-watch";
 import { useMessages } from "@shared/lib/page-messages";
 import { isPreview, usePanelOption, usePanelState, useShowRows } from "@shared/lib/panel";
@@ -82,6 +83,7 @@ export function RoutePanel() {
         )}
       </div>
       {showCrumbs ? <RouteCrumbs systems={route.systems} gates={route.gates} /> : null}
+      <EveRouteDetours compact avoided={route.avoided} systems={route.systems} outside={route.outside} wormholesDown={route.wormholesDown} />
       {!route.live ? <p className="text-warning-400">{t("eve.notLive")}</p> : null}
       {threats ? (
         <p className={clsx("font-bold", camped ? "text-danger-400" : "text-warning-400")}>{t("eve.routeCamped", { count: route.jumps, systems: threats })}</p>
@@ -203,7 +205,8 @@ function RouteForm({ grab, safestByDefault, onDone }: { grab: boolean; safestByD
   const watched = useWatchedRoute((state) => state.route);
   const [stops, setStops] = useState<string[]>(() => watched?.stops ?? ["", ""]);
   const [highSec, setHighSec] = useState(() => watched?.highSec ?? safestByDefault);
-  const ready = routeFromStops(stops, highSec);
+  const [options, setOptions] = useState(() => initialRouteOptions(watched));
+  const ready = routeFromStops(stops, highSec, options);
   const form = useRef<HTMLFormElement>(null);
 
   // Sair do campo devolve ao jogo o teclado que o kit pediu; o que o painel pediu (`grab`) volta no efeito abaixo.
@@ -244,6 +247,7 @@ function RouteForm({ grab, safestByDefault, onDone }: { grab: boolean; safestByD
       <PanelForm ref={form} onSubmit={submit} onKeyDown={onKeyDown} className="flex flex-col gap-2">
         <EveRouteStops compact stops={stops} onChange={setStops} />
         <EveRouteMode compact highSec={highSec} onChange={setHighSec} />
+        <EveRouteChoices compact options={options} onChange={setOptions} />
         <div className="flex items-center justify-end gap-2">
           {watched ? (
             <button
