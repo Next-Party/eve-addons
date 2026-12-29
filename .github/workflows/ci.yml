@@ -47,6 +47,8 @@ jobs:
       - name: Sobe e espera o healthcheck
         run: |
           export NEXTPARTY_PUBLIC_KEY=$(openssl ecparam -name prime256v1 -genkey -noout | openssl ec -pubout -outform DER | base64 -w0)
+          # As etapas seguintes também leem o compose, que exige a chave.
+          echo "NEXTPARTY_PUBLIC_KEY=$NEXTPARTY_PUBLIC_KEY" >> "$GITHUB_ENV"
           docker compose up -d --build --wait --wait-timeout 90 || { docker compose logs; exit 1; }
       - name: Responde, e recusa quem não tem token
         run: |
