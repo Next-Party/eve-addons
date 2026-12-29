@@ -93,6 +93,9 @@ export default defineConfig({
   build: {
     outDir: join(root, "dist"),
     emptyOutDir: true,
+    // Com versão no caminho: em 29/12/2026 a Cloudflare guardou respostas 404 dos endereços em assets/. Se acontecer de
+    // novo, suba o número. Precisa continuar debaixo de assets/, que é o que o servidor deixa em cache longo.
+    assetsDir: "assets/v2",
     // O index.html da pasta addons é só a lista do modo de desenvolvimento: fica fora do build.
     rollupOptions: { input: pages() },
   },
