@@ -6,6 +6,6 @@ export default defineConfig({
   test: {
     // Os testes das bibliotecas usam localStorage e BroadcastChannel como no navegador.
     environment: "jsdom",
-    include: ["shared/**/*.test.{ts,tsx}", "addons/**/*.test.{ts,tsx}", "scripts/**/*.test.ts"],
+    include: ["shared/**/*.test.{ts,tsx}", "addons/**/*.test.{ts,tsx}", "scripts/**/*.test.ts", "server/**/*.test.ts"],
   },
 });

@@ -22,7 +22,9 @@ export function EveIntelWatch() {
   const t = useT();
   const logs = useMemo(() => desktopEveLogs(), []);
   const system = useEveIntel((state) => state.system ?? (state.manualSystem || null));
-  const nearby = useEveNearby(system).data;
+  const { data: nearby, error, failureReason } = useEveNearby(system);
+  const problem = error ?? failureReason;
+  const failed = problem instanceof ApiError ? problem.message : undefined;
   // A rota que o eve-gates vigia, se ele estiver instalado: os sistemas dela contam como perto.
   const route = useWatchedRoute((state) => state.route);
   const hops = useEveRoute(route).data?.hops;
@@ -136,7 +138,7 @@ export function EveIntelWatch() {
   const available = useEveIntel((state) => state.available);
   const current = useEveIntel((state) => state.system);
   const reports = useEveIntel((state) => state.reports);
-  const live = useMemo((): IntelLive => ({ found, available, system: current, reports }), [found, available, current, reports]);
+  const live = useMemo((): IntelLive => ({ found, available, system: current, reports, failed }), [found, available, current, reports, failed]);
   usePublish(INTEL_MESSAGE, live, ["panels", "interface"]);
 
   // Para os outros addons do EVE, pelo host: os sistemas que o intel citou (a rota do eve-gates marca) e onde a pessoa

@@ -34,6 +34,8 @@ export interface EveRoutePanel {
   stops: string[];
   jumps: number;
   live: boolean;
+  /** Por que a última consulta falhou; vazio enquanto a primeira não responde. */
+  failed?: string;
   gates: EveGateActivity[];
   /** Os camps de que a rota desviou. */
   avoided?: EveGateActivity[];

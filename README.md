@@ -8,7 +8,7 @@ Cada addon entrega:
 - **os painéis do overlay** (se tiver): o que ele mostra sobre o jogo, dentro da janela transparente do motor do overlay ([Next-Party/overlay](https://github.com/Next-Party/overlay)). A moldura, o arrastar, o tamanho e a opacidade são do motor; o addon só desenha o conteúdo;
 - **a página de fundo** (se tiver): sem tela, aberta e escondida enquanto o addon está instalado. É onde ficam os vigias, como ler os logs de chat a cada 2 segundos ou acompanhar uma rota.
 
-Nenhuma página fala direto com o app: tudo passa pelo host (`shared/host`), pelo protocolo do kit do [Next-Party/overlay](https://github.com/Next-Party/overlay), e cada permissão precisa estar no `manifest.json` do addon.
+Nenhuma página fala direto com o app: tudo o que é dele passa pelo host (`shared/host`), pelo protocolo do kit do [Next-Party/overlay](https://github.com/Next-Party/overlay), e cada permissão precisa estar no `manifest.json` do addon.
 
 Um addon também pode usar o que outro addon do EVE sabe, só pelo host e só com as chaves declaradas nos dois manifestos (`shares` em quem publica, `listens` em quem ouve):
 
@@ -21,11 +21,11 @@ Um addon também pode usar o que outro addon do EVE sabe, só pelo host e só co
 
 | Addon | Páginas | Permissões | O que lê e para onde vai |
 | --- | --- | --- | --- |
-| [`eve-gates`](addons/eve-gates/manifest.json): camps e rotas | interface, fundo, painel "Rota" | `overlay` | A rota que você confere e a lista de sistemas a evitar vão ao servidor do NextParty, que cruza com as naves destruídas do zKillboard e, se você ligar, com os wormholes do EVE-Scout. Nada é lido do PC. |
-| [`eve-intel`](addons/eve-intel/manifest.json): alertas de intel | interface, fundo, painel "Alertas de intel" | `game.chatLogs`, `game.gameLogs`, `shortcuts`, `overlay` | Lê os logs de chat que o EVE grava no PC, só dos canais que você escolhe, e o log do jogo (ataque à nave, asteroide esgotado) se você ligar. Nenhuma conversa sai do PC: só o sistema em que você está vai ao servidor, para achar os vizinhos. Os avisos rápidos (atalhos) vão às redes de intel que você marcar. |
+| [`eve-gates`](addons/eve-gates/manifest.json): camps e rotas | interface, fundo, painel "Rota" | `overlay` | A rota que você confere e a lista de sistemas a evitar vão ao [serviço dos addons](server/README.md), que cruza com as naves destruídas do zKillboard e, se você ligar, com os wormholes do EVE-Scout. Nada é lido do PC. |
+| [`eve-intel`](addons/eve-intel/manifest.json): alertas de intel | interface, fundo, painel "Alertas de intel" | `game.chatLogs`, `game.gameLogs`, `shortcuts`, `overlay` | Lê os logs de chat que o EVE grava no PC, só dos canais que você escolhe, e o log do jogo (ataque à nave, asteroide esgotado) se você ligar. Nenhuma conversa sai do PC: só o sistema em que você está vai ao [serviço dos addons](server/README.md), para achar os vizinhos. Os avisos rápidos (atalhos) vão às redes de intel que você marcar. |
 | [`eve-local`](addons/eve-local/manifest.json): ThreatScan | interface, fundo, painel "ThreatScan" | `clipboard.onShortcut`, `shortcuts`, `overlay` | Lê a área de transferência só quando você aperta o atalho. Os nomes vão ao servidor, que acha os pilotos no EVE; o histórico de PvP vem direto do zKillboard pelo seu PC. As marcas e o histórico ficam neste PC. |
 | [`eve-clients`](addons/eve-clients/manifest.json): outras contas | interface, fundo | `game.windows`, `shortcuts` | Pede ao app as miniaturas das janelas do EVE abertas e traz para a frente a que você escolher. Nada sai do PC. |
-| [`eve-wormholes`](addons/eve-wormholes/manifest.json): wormholes e mapa | interface | nenhuma | O mapa fica no servidor; quem vê a sala de voz vê o mapa dela. Os buracos públicos vêm do EVE-Scout. |
+| [`eve-wormholes`](addons/eve-wormholes/manifest.json): wormholes e mapa | interface | nenhuma | O mapa fica no servidor; quem vê a sala de voz vê o mapa dela. Os buracos públicos vêm do EVE-Scout, pelo [serviço dos addons](server/README.md). |
 | [`eve-market`](addons/eve-market/manifest.json): mercado | interface, fundo, painel "Mercado" | `shortcuts`, `overlay` | O item que você escolhe vai ao servidor, que consulta os preços públicos. O atalho só abre e fecha o painel. |
 | [`eve-fits`](addons/eve-fits/manifest.json): builds | interface | nenhuma | As builds ficam no servidor; as de um servidor aparecem para os membros dele. |
 
@@ -74,7 +74,7 @@ O kit e o tema do EVE vêm do Next-Party/overlay, copiados em `vendor/overlay-ki
 
 - `addons/<id>/`: um addon por pasta, com `manifest.json`, as páginas (`interface.html`, um `.html` por painel e `background.html`) e o código em `src/`;
 - `shared/`: o que mais de um addon usa: o host (`shared/host`), os textos em três idiomas (`shared/i18n`), os componentes (`shared/ui`), as bibliotecas do EVE (`shared/lib`), e os nomes dos tons da interface (`shared/theme`), tirados do tema do overlay;
-- `server/`: o serviço do EVE, que ainda vai sair do NextParty;
+- `server/`: o serviço dos addons (rotas, gate camps, sistemas próximos e EVE-Scout), num contêiner à parte do NextParty. O resto do que é do EVE no servidor ainda vai sair de lá;
 - `scripts/`: as conferências da CI, o `eve-types.ts`, que gera os dados do jogo em `public/data` a partir do SDE público da CCP (`npm run data`), e o `update-overlay-kit.ts`;
 - `vendor/overlay-kit/`: o kit dos addons (manifesto, protocolo, o SDK das páginas) e o tema do EVE do Next-Party/overlay.
 

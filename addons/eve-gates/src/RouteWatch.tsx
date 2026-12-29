@@ -1,13 +1,15 @@
+import { ApiError } from "@shared/host/api";
 import { desktopAddonShortcut } from "@shared/host/desktop";
 import { toElectron, useOverlayShortcuts } from "@shared/host/hotkeys";
 import { desktopPermission, playNotificationSound } from "@shared/host/notify";
 import { useT } from "@shared/i18n";
 import { useWatchedRoute } from "@shared/lib/eve-route";
-import { type EveRoutePanel, type EveRouteSystem, leftHighSec, newIncidents, routeIncidents } from "@shared/lib/eve-watch";
+import { newIncidents, routeIncidents } from "@shared/lib/eve-watch";
 import { sendTo, usePublish, useShared } from "@shared/lib/page-messages";
 import { INTEL_SYSTEMS_KEY } from "@shared/lib/shared-keys";
 import { type EveRouteInput, useEveRoute } from "@shared/lib/queries-eve";
 import { useEffect, useMemo, useRef } from "react";
+import { routeState } from "./route-state";
 
 /** A mensagem com a rota pronta para o painel. */
 export const ROUTE_MESSAGE = "route";
@@ -30,7 +32,7 @@ export function RouteWatch() {
     return desktopAddonShortcut("route")?.listen([accelerator], () => sendTo("panels", { type: ROUTE_EDIT }));
   }, [key]);
   const watched = useWatchedRoute((state) => state.route);
-  const { data } = useEveRoute(watched);
+  const { data, error, isError } = useEveRoute(watched);
   // Os sistemas que o addon de intel ouviu citar, se ele estiver instalado: marcam a rota.
   const cited = useShared<string[]>(INTEL_SYSTEMS_KEY, []);
 
@@ -54,27 +56,8 @@ export function RouteWatch() {
     }
   }, [watched, data, t]);
 
-  const panel = useMemo((): EveRoutePanel | null => {
-    const hops = data?.hops;
-    if (!watched || !hops) return null;
-    const intel = Array.isArray(cited) ? cited.filter((system) => hops.some((hop) => hop.system === system)) : [];
-    return {
-      stops: watched.stops,
-      jumps: hops.length - 1,
-      live: data.live,
-      gates: hops.flatMap((hop) => hop.gates),
-      avoided: data.avoided,
-      outside: leftHighSec(hops, watched.highSec),
-      wormholesDown: data.wormholesDown,
-      systems: hops.map((hop): EveRouteSystem => ({
-        name: hop.system,
-        security: hop.security,
-        alert: hop.gates.some((gate) => gate.camped) ? "camped" : intel.includes(hop.system) ? "intel" : hop.gates.length > 0 ? "kills" : null,
-        wormhole: hop.wormhole,
-      })),
-      intel,
-    };
-  }, [watched, data, cited]);
+  const failed = isError ? (error instanceof ApiError ? error.message : t("eve.routeFailed")) : null;
+  const panel = useMemo(() => routeState(watched, data, cited, failed), [watched, data, cited, failed]);
   usePublish(ROUTE_MESSAGE, panel, ["panels"]);
 
   return null;

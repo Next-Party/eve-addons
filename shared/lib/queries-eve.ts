@@ -2,6 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { useEffect, useMemo } from "react";
 import { api, ApiError } from "../host/api";
 import { realtime, RealtimeEvent } from "../host/realtime";
+import { readService } from "../host/service";
 import type { EveNearbySystem } from "./eve-intel";
 import { type EveMark, mergeMarks, useEveScanSettings } from "./eve-threat";
 import { type EvePilotStats, fetchEvePilot } from "./eve-zkillboard";
@@ -69,7 +70,7 @@ const LIVE_MS = 15_000;
 export function useEveGateCamps(enabled = true) {
   return useQuery({
     queryKey: ["eve", "gate-camps"] as const,
-    queryFn: () => api.get<{ live: boolean; gates: EveGateActivity[] }>("/api/v1/me/eve/gate-camps"),
+    queryFn: () => readService<{ live: boolean; gates: EveGateActivity[] }>("gate-camps"),
     enabled,
     refetchInterval: LIVE_MS,
   });
@@ -80,8 +81,8 @@ export function useEveRoute(route: EveRouteInput | null) {
   return useQuery({
     queryKey: ["eve", "route", route] as const,
     queryFn: () =>
-      api.get<EveRouteAnswer>(
-        `/api/v1/me/eve/route?${new URLSearchParams([
+      readService<EveRouteAnswer>(
+        `route?${new URLSearchParams([
           ["from", route!.stops[0]!],
           ...route!.stops.slice(1, -1).map((stop) => ["via", stop]),
           ["to", route!.stops.at(-1)!],
@@ -102,12 +103,13 @@ export function useEveRoute(route: EveRouteInput | null) {
 export function useEveNearby(system: string | null) {
   return useQuery({
     queryKey: ["eve", "nearby", system] as const,
-    queryFn: () => api.get<EveNearbySystem[]>(`/api/v1/me/eve/nearby?${new URLSearchParams({ system: system! })}`),
+    queryFn: () => readService<EveNearbySystem[]>(`nearby?${new URLSearchParams({ system: system! })}`),
     enabled: system !== null,
     staleTime: Infinity,
-    // O mapa pode estar carregando (503) logo depois de instalar.
-    retry: (count, error) => count < 10 && error instanceof ApiError && error.status === 503,
-    retryDelay: 5_000,
+    // O serviço fora do ar, ou o mapa dele carregando: insiste, cada vez mais devagar, porque sem os vizinhos o intel não
+    // avisa nada. Até lá o motivo está em `failureReason`.
+    retry: (_count, error) => error instanceof ApiError && error.status === 503,
+    retryDelay: (count) => Math.min(5_000 * 2 ** count, 60_000),
   });
 }
 

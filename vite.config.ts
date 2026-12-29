@@ -89,7 +89,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), manifests()],
   define: { __ADDON_PERMISSIONS__: JSON.stringify(addonPermissions()), __ADDON_SHORTCUTS__: JSON.stringify(addonShortcuts()) },
   resolve: { alias: { "@shared": resolve(root, "shared") } },
-  server: { port: 5180, fs: { allow: [root] } },
+  // Com um host de verdade na frente, as páginas falam com o serviço (server/) rodando neste PC.
+  server: { port: 5180, fs: { allow: [root] }, proxy: { "/api": "http://127.0.0.1:8080" } },
   build: {
     outDir: join(root, "dist"),
     emptyOutDir: true,

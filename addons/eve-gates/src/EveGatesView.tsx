@@ -45,7 +45,7 @@ export function EveGatesView() {
         </header>
 
 
-        {camps.data?.live === false ? <Notice tone="warning">{t("eve.notLive")}</Notice> : null}
+        {!camps.isError && camps.data?.live === false ? <Notice tone="warning">{t("eve.notLive")}</Notice> : null}
 
         <section className="flex flex-col gap-3">
           <h2 className="text-base font-semibold text-ink-100">{t("eve.routeTitle")}</h2>
@@ -101,8 +101,8 @@ export function EveGatesView() {
         <section className="flex flex-col gap-3">
           <h2 className="text-base font-semibold text-ink-100">{t("eve.campsTitle")}</h2>
           {camps.isPending ? <Spinner size={20} label={t("eve.campsTitle")} /> : null}
-          {camps.isError ? <Notice tone="error">{t("eve.campsFailed")}</Notice> : null}
-          {camps.data?.live && camps.data.gates.length === 0 ? <p className="text-sm text-ink-400">{t("eve.campsEmpty")}</p> : null}
+          {camps.isError ? <Notice tone="error">{camps.error instanceof ApiError ? camps.error.message : t("eve.campsFailed")}</Notice> : null}
+          {!camps.isError && camps.data?.live && camps.data.gates.length === 0 ? <p className="text-sm text-ink-400">{t("eve.campsEmpty")}</p> : null}
           {camps.data && camps.data.gates.length > 0 ? <EveGateList gates={camps.data.gates} /> : null}
         </section>
         <section className="flex flex-col gap-2">
