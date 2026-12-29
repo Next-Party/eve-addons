@@ -9,6 +9,8 @@ export interface IntelLive {
   available: string[];
   system: string | null;
   reports: EveIntelReport[];
+  /** Os vizinhos não vieram (o serviço fora do ar): nada perto será avisado. */
+  failed?: string;
 }
 
 /** O atalho "open" foi apertado: o painel abre os Ajustes já com o teclado, ou fecha se já estavam abertos. */

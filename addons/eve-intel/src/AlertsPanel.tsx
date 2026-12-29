@@ -55,11 +55,14 @@ export function AlertsPanel() {
   const shown: EveIntelPanelReport[] = shownIntelReports(live?.reports ?? [], showClear, Number.POSITIVE_INFINITY);
   const now = useNow(30_000, shown.length > 0);
   useShowRows(list, count >= ALERTS_ALL ? 0 : count, [shown, showDistance, showAge], "p");
-  // Sem alerta, o card some; com os Ajustes abertos, fica, senão não haveria onde mexer.
-  if (shown.length === 0 && !open) return null;
+  // Sem alerta, o card some; com os Ajustes abertos, fica, senão não haveria onde mexer. Sem os vizinhos também fica: sumir
+  // diria que não há ninguém perto.
+  const failed = live?.failed;
+  if (shown.length === 0 && !open && !failed) return null;
   return (
     <PanelBody label={t("eve.hudIntel")}>
-      {shown.length === 0 ? <p className="text-ink-400">{t("eve.hudIntelEmpty")}</p> : null}
+      {failed ? <p className="text-danger-400">{failed}</p> : null}
+      {shown.length === 0 && !failed ? <p className="text-ink-400">{t("eve.hudIntelEmpty")}</p> : null}
       <div ref={list}>
         {shown.map((report) => {
           // A cor segue a idade mesmo com ela escondida: o alerta novo continua em vermelho.

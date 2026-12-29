@@ -4,6 +4,7 @@ import { EveRouteChoices, EveRouteMode, EveRouteStops } from "@shared/components
 import { EveSystem } from "@shared/components/EveSystem";
 import { PanelBody } from "@shared/components/PanelBody";
 import { PanelForm } from "@shared/components/PanelForm";
+import { ApiError } from "@shared/host/api";
 import { desktopOverlayInteract } from "@shared/host/desktop";
 import { useT } from "@shared/i18n";
 import { initialRouteOptions, routeFromStops, useWatchedRoute } from "@shared/lib/eve-route";
@@ -82,9 +83,9 @@ export function RoutePanel() {
           </>
         )}
       </div>
-      {showCrumbs ? <RouteCrumbs systems={route.systems} gates={route.gates} /> : null}
+      {showCrumbs && route.systems.length > 0 ? <RouteCrumbs systems={route.systems} gates={route.gates} /> : null}
       <EveRouteDetours compact avoided={route.avoided} systems={route.systems} outside={route.outside} wormholesDown={route.wormholesDown} />
-      {!route.live ? <p className="text-warning-400">{t("eve.notLive")}</p> : null}
+      {route.failed ? <p className="text-danger-400">{route.failed}</p> : !route.live && route.failed === undefined ? <p className="text-warning-400">{t("eve.notLive")}</p> : null}
       {threats ? (
         <p className={clsx("font-bold", camped ? "text-danger-400" : "text-warning-400")}>{t("eve.routeCamped", { count: route.jumps, systems: threats })}</p>
       ) : route.live && route.intel.length === 0 ? (
@@ -126,6 +127,8 @@ function CampsSection({ preview, limit, open, onToggle }: { preview: boolean; li
   const query = useEveGateCamps(!preview);
   const sample = useMemo(() => (preview ? { live: true, gates: sampleCamps(Date.now()) } : null), [preview]);
   const data = sample ?? query.data;
+  // Falhou: a lista anterior fica (cada portão diz há quanto tempo), mas uma vazia não quer dizer "nenhum camp".
+  const failed = query.isError && !sample;
   const gates = data?.gates ?? [];
   const camped = gates.some((gate) => gate.camped);
   // "Portões visíveis": quantos aparecem de uma vez; o resto rola. No máximo ("Todos"), não limita.
@@ -142,9 +145,9 @@ function CampsSection({ preview, limit, open, onToggle }: { preview: boolean; li
       </button>
       {open ? (
         <div id={listId} className="mt-1 flex flex-col gap-1">
-          {query.isError && !sample ? <p className="text-danger-400">{t("eve.campsFailed")}</p> : null}
-          {data && !data.live ? <p className="text-warning-400">{t("eve.notLive")}</p> : null}
-          {data?.live && gates.length === 0 ? <p className="text-ink-400">{t("eve.campsEmpty")}</p> : null}
+          {failed ? <p className="text-danger-400">{query.error instanceof ApiError ? query.error.message : t("eve.campsFailed")}</p> : null}
+          {!failed && data && !data.live ? <p className="text-warning-400">{t("eve.notLive")}</p> : null}
+          {!failed && data?.live && gates.length === 0 ? <p className="text-ink-400">{t("eve.campsEmpty")}</p> : null}
           {gates.length > 0 ? (
             <div ref={box}>
               <EveGateList compact gates={gates} />

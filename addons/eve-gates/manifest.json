@@ -105,6 +105,6 @@
     }
   ],
   "access": [
-    "As rotas que você checa passam pelo servidor do NextParty."
+    "As rotas que você checa vão ao servidor dos addons do EVE, com um código curto do NextParty que diz só o id da sua conta."
   ]
 }

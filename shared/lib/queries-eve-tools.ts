@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../host/api";
+import { readService } from "../host/service";
 
 // ------------------------------------------------------------------ mapa de wormholes da sala (ADR 0080)
 
@@ -44,7 +45,7 @@ export interface EveScoutHole {
 export function useEveScout() {
   return useQuery({
     queryKey: ["eve", "scout"] as const,
-    queryFn: () => api.get<EveScoutHole[]>("/api/v1/me/eve/scout"),
+    queryFn: () => readService<EveScoutHole[]>("scout"),
     staleTime: 5 * 60_000,
     refetchInterval: 5 * 60_000,
   });

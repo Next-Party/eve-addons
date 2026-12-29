@@ -22,6 +22,8 @@ export function EveIntelView() {
   const [folder, setFolder] = useState("");
   useEffect(() => void desktopEveLogFolder()?.().then(setFolder), []);
   const nearby = useEveNearby(system ?? (manualSystem || null));
+  // Com o serviço fora do ar a consulta segue tentando: o motivo aparece já na primeira falha.
+  const problem = nearby.error ?? nearby.failureReason;
 
   return (
     <main className="min-w-0 flex-1 overflow-y-auto p-6">
@@ -78,7 +80,7 @@ export function EveIntelView() {
             </section>
 
             <EveIntelWhere system={system}>
-              {nearby.isError ? <Notice tone="error">{nearby.error instanceof ApiError ? nearby.error.message : t("eve.intelNearbyFailed")}</Notice> : null}
+              {problem ? <Notice tone="error">{problem instanceof ApiError ? problem.message : t("eve.intelNearbyFailed")}</Notice> : null}
             </EveIntelWhere>
 
             <EveIntelChannels available={available} />

@@ -1,0 +1,43 @@
+# O serviço dos addons do EVE, sozinho: rede própria (nenhum outro serviço de quem hospeda está nela, nem o banco) e
+# teto de memória, CPU e processos. Se ele cair ou travar, só os addons do EVE param.
+#
+#   NEXTPARTY_PUBLIC_KEY=… docker compose up -d --build
+#
+# Para subir um commit publicado sem clonar o repositório:
+#   EVE_ADDONS_API_CONTEXT='https://github.com/Next-Party/eve-addons.git#<commit>:server'
+name: nextparty-eve-addons-api
+
+services:
+  api:
+    build:
+      context: ${EVE_ADDONS_API_CONTEXT:-.}
+    image: nextparty-eve-addons-api:${EVE_ADDONS_API_VERSION:-local}
+    container_name: nextparty-eve-addons-api
+    environment:
+      NEXTPARTY_PUBLIC_KEY: ${NEXTPARTY_PUBLIC_KEY:?defina NEXTPARTY_PUBLIC_KEY (server/README.md)}
+      AUDIENCE: ${AUDIENCE:-https://eve.nextpartyapp.com}
+      # Só um leitor do zKillboard por IP: ligue depois que nenhum outro programa do servidor ler o fluxo.
+      ZKILLBOARD_FEED: ${ZKILLBOARD_FEED:-off}
+    volumes: [dados:/data]
+    networks: [servico]
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 0.5
+    pids_limit: 64
+    # Faltou memória no servidor inteiro: este é o primeiro a sair.
+    oom_score_adj: 800
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+
+networks:
+  # Quem hospeda o site dos addons entra nesta rede para repassar /api/. Nenhuma porta é publicada.
+  servico:
+    name: nextparty-eve-addons-api
+
+volumes:
+  dados:
