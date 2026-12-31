@@ -18,7 +18,7 @@ interface GateRow {
 
 /** Uma tabela dos dados estáticos oficiais, uma linha de JSON por vez. */
 async function* rows<T>(fetcher: Fetch, table: string): AsyncGenerator<T> {
-  const response = await request(fetcher, `${STATIC_DATA}${table}.jsonl`, 60_000);
+  const response = await request(fetcher, `${STATIC_DATA}${table}.jsonl`, { timeoutMs: 60_000 });
   if (!response.ok) throw new Error(`${table}: ${response.status}`);
   let rest = "";
   for await (const chunk of textChunks(response, MAX_BYTES)) {

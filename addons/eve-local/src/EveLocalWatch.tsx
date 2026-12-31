@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { api } from "@shared/host/api";
 import { desktopEveScan } from "@shared/host/desktop";
 import { toElectron, useOverlayShortcuts } from "@shared/host/hotkeys";
 import { playNotificationSound } from "@shared/host/notify";
 import { type AddonMessageEvent, type EveAlertEvent, realtime, RealtimeEvent } from "@shared/host/realtime";
+import { eveData } from "@shared/host/service";
 import { userIdFromIdentity, useVoiceConnectionStore } from "@shared/host/voice";
 import { countShips, parseDscan } from "@shared/lib/eve-dscan";
 import { alertAround, type EveAround, inAlertRange, useEveIntel } from "@shared/lib/eve-intel";
@@ -122,7 +122,7 @@ export function EveLocalWatch() {
         done(inRoom);
         return;
       }
-      api.post<void>("/api/v1/me/eve/alert", { ...targets, system: system ?? manualSystem, scan: payload }).then(
+      eveData<void>("post", "alert", { ...targets, system: system ?? manualSystem, scan: payload }).then(
         () => done(true),
         () => done(inRoom),
       );

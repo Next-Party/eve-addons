@@ -4,6 +4,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
+import { Events } from "./events.ts";
 import { GateWatch } from "./gate-watch.ts";
 import type { KillPage } from "./kill-feed.ts";
 import { Scout } from "./scout.ts";
@@ -36,6 +37,10 @@ beforeEach(async () => {
     watch: () => watch,
     feed: { live: true, page: (after) => ({ ...page, next: Math.max(page.next, after) }) },
     scout: { read: () => Promise.resolve(scoutDown ? null : []) },
+    market: { item: () => Promise.resolve(null), places: () => Promise.resolve([]) },
+    esi: { pilots: (names) => Promise.resolve(names.map((name, id) => ({ id, name, corporation: null, alliance: null }))) },
+    events: new Events(),
+    store: () => null,
     keys: [other.publicKey, publicKey],
     audience: AUDIENCE,
     now: () => now,
@@ -146,6 +151,19 @@ describe("rotas", () => {
     scoutDown = true;
     expect(await (await get("/api/v1/route?from=Alfa&to=Beta&wormholes=true")).json()).toMatchObject({ wormholesDown: true });
     expect((await get("/api/v1/scout", token({ addon: "eve-wormholes" }))).status).toBe(503);
+  });
+
+  it("mercado e pilotos vêm pelo serviço, com o banco fechado ou não", async () => {
+    const market = token({ addon: "eve-market" });
+    expect((await get("/api/v1/market/34", market)).status).toBe(503);
+    expect(await (await get("/api/v1/market/34/places", market)).json()).toEqual([]);
+    expect((await get("/api/v1/market/abc", market)).status).toBe(404);
+    const local = (names: unknown, body = JSON.stringify({ names })) =>
+      fetch(`${base}/api/v1/local`, { method: "POST", body, headers: { Authorization: `Bearer ${token({ addon: "eve-local" })}` } });
+    expect(await (await local([" Vex ", "vex", "Mira", "x", 3])).json()).toMatchObject([{ name: "Vex" }, { name: "Mira" }]);
+    const statuses = await Promise.all([local([]), local(Array.from({ length: 501 }, (_, index) => `Piloto ${index}`)), local([], "{"), local([], "[]"), local(["a".repeat(300_000)])]);
+    expect(statuses.map(({ status }) => status)).toEqual([400, 400, 400, 400, 413]);
+    expect((await get("/api/v1/marks", token({ addon: "eve-local" }))).status).toBe(503);
   });
 
   it("um erro inesperado vira 500 sem detalhes, e o serviço segue de pé", async () => {

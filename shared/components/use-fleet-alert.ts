@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { api } from "../host/api";
+import { eveData } from "../host/service";
 import { useT } from "../i18n";
 import { useEveIntel } from "../lib/eve-intel";
 
@@ -25,7 +25,7 @@ export function useFleetAlert(): (alert: FleetAlert) => Promise<void> {
       const targets = alertTargets();
       if (!targets) return Promise.reject(new NoTargetsError(t("eve.sendNone")));
       const text = alert === "help" ? helpText || t("eve.helpText") : suspectText || t("eve.suspectText");
-      return api.post<void>("/api/v1/me/eve/alert", { ...targets, system: system ?? manualSystem, text });
+      return eveData<void>("post", "alert", { ...targets, system: system ?? manualSystem, text });
     },
     [t],
   );

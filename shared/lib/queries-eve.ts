@@ -2,7 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { useEffect, useMemo } from "react";
 import { api, ApiError } from "../host/api";
 import { realtime, RealtimeEvent } from "../host/realtime";
-import { readService } from "../host/service";
+import { askEve, eveData, readService } from "../host/service";
 import type { EveNearbySystem } from "./eve-intel";
 import { type EveMark, mergeMarks, useEveScanSettings } from "./eve-threat";
 import { type EvePilotStats, fetchEvePilot } from "./eve-zkillboard";
@@ -140,7 +140,7 @@ export function useEveLocal(names: string[]) {
     queryFn: async () => {
       const pilots: EvePilot[] = [];
       for (let start = 0; start < names.length; start += NAMES_BATCH) {
-        pilots.push(...(await api.post<EvePilot[]>("/api/v1/me/eve/local", { names: names.slice(start, start + NAMES_BATCH) })));
+        pilots.push(...(await askEve<EvePilot[]>("local", { names: names.slice(start, start + NAMES_BATCH) })));
       }
       return pilots;
     },
@@ -183,14 +183,14 @@ const marksKey = ["eve", "marks"] as const;
 export function useEveGuildMarks() {
   const queryClient = useQueryClient();
   useEffect(() => realtime.on(RealtimeEvent.EveMarksUpdated, () => void queryClient.invalidateQueries({ queryKey: marksKey })), [queryClient]);
-  return useQuery({ queryKey: marksKey, queryFn: () => api.get<EveGuildMark[]>("/api/v1/me/eve/marks"), staleTime: 5 * 60_000, retry: false });
+  return useQuery({ queryKey: marksKey, queryFn: () => eveData<EveGuildMark[]>("get", "marks"), staleTime: 5 * 60_000, retry: false });
 }
 
 export function useChangeEveGuildMarks() {
   const queryClient = useQueryClient();
   return useMutation<void, Error, { communityId: string; marks: readonly EveMark[] } | { remove: string }>({
     mutationFn: (change) =>
-      "remove" in change ? api.delete<void>(`/api/v1/me/eve/marks/${change.remove}`) : api.post<void>(`/api/v1/me/eve/marks/${change.communityId}`, { marks: change.marks }),
+      "remove" in change ? eveData<void>("delete", `marks/${change.remove}`) : eveData<void>("post", `marks/${change.communityId}`, { marks: change.marks }),
     onSettled: () => queryClient.invalidateQueries({ queryKey: marksKey }),
   });
 }

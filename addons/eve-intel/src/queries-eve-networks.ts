@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { api } from "@shared/host/api";
 import { realtime, RealtimeEvent } from "@shared/host/realtime";
+import { eveData } from "@shared/host/service";
 
 /** Uma rede de intel do EVE de quem pergunta (ADR 0080). `requests`: pedidos esperando, só para quem decide. */
 export interface EveNetwork {
@@ -38,7 +38,7 @@ export interface EveNetworkDetail {
   members: EveNetworkMember[];
 }
 
-const BASE = "/api/v1/me/eve/networks";
+const BASE = "networks";
 const listKey = ["eve", "networks"] as const;
 const detailKey = (id: string) => ["eve", "networks", id] as const;
 
@@ -65,18 +65,18 @@ function useNetworkEvents() {
 
 export function useEveNetworks(enabled = true) {
   useNetworkEvents();
-  return useQuery({ queryKey: listKey, queryFn: () => api.get<EveNetwork[]>(BASE), enabled, staleTime: 60_000, retry: false });
+  return useQuery({ queryKey: listKey, queryFn: () => eveData<EveNetwork[]>("get", BASE), enabled, staleTime: 60_000, retry: false });
 }
 
 export function useEveNetwork(id: string | null) {
-  return useQuery({ queryKey: detailKey(id ?? ""), queryFn: () => api.get<EveNetworkDetail>(`${BASE}/${id}`), enabled: id !== null, retry: false });
+  return useQuery({ queryKey: detailKey(id ?? ""), queryFn: () => eveData<EveNetworkDetail>("get", `${BASE}/${id}`), enabled: id !== null, retry: false });
 }
 
 export function useEveNetworkSearch(term: string) {
   const q = term.trim();
   return useQuery({
     queryKey: ["eve", "networks", "search", q] as const,
-    queryFn: () => api.get<EveNetworkFound[]>(`${BASE}/search?${new URLSearchParams({ q })}`),
+    queryFn: () => eveData<EveNetworkFound[]>("get", `${BASE}/search?${new URLSearchParams({ q })}`),
     enabled: q.length >= 2,
     staleTime: 30_000,
   });
@@ -97,25 +97,25 @@ type NetworkAction =
 function run(action: NetworkAction): Promise<unknown> {
   switch (action.kind) {
     case "create":
-      return api.post<EveNetwork>(BASE, { name: action.name, public: action.public, approval: action.approval });
+      return eveData<EveNetwork>("post", BASE, { name: action.name, public: action.public, approval: action.approval });
     case "update":
-      return api.patch<void>(`${BASE}/${action.id}`, { name: action.name, public: action.public, approval: action.approval });
+      return eveData<void>("patch", `${BASE}/${action.id}`, { name: action.name, public: action.public, approval: action.approval });
     case "delete":
-      return api.delete<void>(`${BASE}/${action.id}`);
+      return eveData<void>("delete", `${BASE}/${action.id}`);
     case "join":
-      return api.post<EveNetwork>(`${BASE}/${action.id}/join`);
+      return eveData<EveNetwork>("post", `${BASE}/${action.id}/join`);
     case "join-code":
-      return api.post<EveNetwork>(`${BASE}/join/${encodeURIComponent(action.code)}`);
+      return eveData<EveNetwork>("post", `${BASE}/join/${encodeURIComponent(action.code)}`);
     case "invite":
-      return api.post<{ inviteCode: string }>(`${BASE}/${action.id}/invite`);
+      return eveData<{ inviteCode: string }>("post", `${BASE}/${action.id}/invite`);
     case "active":
-      return api.put<void>(`${BASE}/${action.id}/active`, { active: action.active });
+      return eveData<void>("put", `${BASE}/${action.id}/active`, { active: action.active });
     case "approve":
-      return api.post<void>(`${BASE}/${action.id}/members/${action.userId}/approve`);
+      return eveData<void>("post", `${BASE}/${action.id}/members/${action.userId}/approve`);
     case "role":
-      return api.put<void>(`${BASE}/${action.id}/members/${action.userId}/role`, { moderator: action.moderator });
+      return eveData<void>("put", `${BASE}/${action.id}/members/${action.userId}/role`, { moderator: action.moderator });
     case "remove":
-      return api.delete<void>(`${BASE}/${action.id}/members/${action.userId}`);
+      return eveData<void>("delete", `${BASE}/${action.id}/members/${action.userId}`);
   }
 }
 

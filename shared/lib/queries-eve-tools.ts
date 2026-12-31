@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "../host/api";
-import { readService } from "../host/service";
+import { askEve, eveData, readService } from "../host/service";
 
 // ------------------------------------------------------------------ mapa de wormholes da sala (ADR 0080)
 
@@ -20,7 +19,7 @@ const mapKey = (channelId: string) => ["eve", "map", channelId] as const;
 export function useEveMap(channelId: string | null) {
   return useQuery({
     queryKey: mapKey(channelId ?? ""),
-    queryFn: () => api.get<EveMapLink[]>(`/api/v1/me/eve/map/${channelId}`),
+    queryFn: () => eveData<EveMapLink[]>("get", `map/${channelId}`, undefined, channelId!),
     enabled: channelId !== null,
     // O que os outros da sala mudam aparece na próxima leitura.
     refetchInterval: 5_000,
@@ -58,16 +57,16 @@ export type EveMapChange =
 
 export function useChangeEveMap(channelId: string) {
   const queryClient = useQueryClient();
-  const path = `/api/v1/me/eve/map/${channelId}`;
+  const path = `map/${channelId}`;
   return useMutation<unknown, Error, EveMapChange>({
     mutationFn: (change) => {
-      if (change.kind === "remove") return api.delete<void>(`${path}/${change.id}`);
+      if (change.kind === "remove") return eveData<void>("delete", `${path}/${change.id}`, undefined, channelId);
       if (change.kind === "add") {
         const { from, to, signature, type, hours } = change;
-        return api.post<EveMapLink>(path, { from, to, signature, type, hours });
+        return eveData<EveMapLink>("post", path, { from, to, signature, type, hours }, channelId);
       }
       const { to, mass, endOfLife } = change;
-      return api.patch<EveMapLink>(`${path}/${change.id}`, { to, mass, endOfLife });
+      return eveData<EveMapLink>("patch", `${path}/${change.id}`, { to, mass, endOfLife }, channelId);
     },
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: mapKey(channelId) }),
   });
@@ -109,7 +108,7 @@ export interface EveMarketItem {
 export function useEveMarket(typeId: number | null) {
   return useQuery({
     queryKey: ["eve", "market", typeId] as const,
-    queryFn: () => api.get<EveMarketItem>(`/api/v1/me/eve/market/${typeId}`),
+    queryFn: () => askEve<EveMarketItem>(`market/${typeId}`),
     enabled: typeId !== null,
     staleTime: 5 * 60_000,
   });
@@ -127,7 +126,7 @@ export interface EveMarketPlace {
 export function useEveMarketPlaces(typeId: number | null) {
   return useQuery({
     queryKey: ["eve", "market-places", typeId] as const,
-    queryFn: () => api.get<EveMarketPlace[]>(`/api/v1/me/eve/market/${typeId}/places`),
+    queryFn: () => askEve<EveMarketPlace[]>(`market/${typeId}/places`),
     enabled: typeId !== null,
     staleTime: 5 * 60_000,
   });
@@ -147,20 +146,20 @@ export interface EveFit {
   folder: string;
 }
 
-const fitsPath = (communityId: string) => `/api/v1/me/eve/fits${communityId ? `/${communityId}` : ""}`;
+const fitsPath = (communityId: string) => `fits${communityId ? `/${communityId}` : ""}`;
 const fitsKey = (communityId: string) => ["eve", "fits", communityId] as const;
 
 export function useEveFits(communityId: string) {
   return useQuery({
     queryKey: fitsKey(communityId),
-    queryFn: () => api.get<EveFit[]>(fitsPath(communityId)),
+    queryFn: () => eveData<EveFit[]>("get", fitsPath(communityId)),
   });
 }
 
 export function useAddEveFit(communityId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (fit: { eft: string; folder: string }) => api.post<EveFit>(fitsPath(communityId), fit),
+    mutationFn: (fit: { eft: string; folder: string }) => eveData<EveFit>("post", fitsPath(communityId), fit),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: fitsKey(communityId) }),
   });
 }
@@ -168,7 +167,7 @@ export function useAddEveFit(communityId: string) {
 export function useMoveEveFit(communityId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, folder }: { id: string; folder: string }) => api.patch<void>(`/api/v1/me/eve/fits/${id}`, { folder }),
+    mutationFn: ({ id, folder }: { id: string; folder: string }) => eveData<void>("patch", `fits/${id}`, { folder }),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: fitsKey(communityId) }),
   });
 }
@@ -176,7 +175,7 @@ export function useMoveEveFit(communityId: string) {
 export function useRemoveEveFit(communityId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => api.delete<void>(`/api/v1/me/eve/fits/${id}`),
+    mutationFn: (id: string) => eveData<void>("delete", `fits/${id}`),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: fitsKey(communityId) }),
   });
 }

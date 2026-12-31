@@ -6,8 +6,8 @@ const TIMEOUT_MS = 10_000;
 export type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
 /** Um pedido a um servidor de fora, sempre com prazo (o corpo também conta). */
-export function request(fetcher: Fetch, url: string, timeoutMs = TIMEOUT_MS): Promise<Response> {
-  return fetcher(url, { headers: { "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(timeoutMs) });
+export function request(fetcher: Fetch, url: string, { timeoutMs = TIMEOUT_MS, headers, ...init }: { method?: string; headers?: Record<string, string>; body?: string; timeoutMs?: number } = {}): Promise<Response> {
+  return fetcher(url, { ...init, headers: { ...headers, "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(timeoutMs) });
 }
 
 /** O corpo aos pedaços, com teto: uma resposta enorme vira erro em vez de encher a memória. */

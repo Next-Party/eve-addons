@@ -1,4 +1,5 @@
 import { eveHost, type EveRealtimeEventName } from "./index";
+import { onServiceEvent } from "./service";
 
 /** Os eventos do tempo real que o addon ouve. */
 export const RealtimeEvent = {
@@ -29,7 +30,29 @@ export interface AddonMessageEvent {
   payload: string;
 }
 
+/** Um aviso à frota chega uma vez, mesmo a quem está em dois lugares que o receberam. */
+function once(handler: (payload: unknown) => void): (payload: unknown) => void {
+  const seen: string[] = [];
+  return (payload) => {
+    const id = (payload as Partial<EveAlertEvent> | null)?.id;
+    if (id) {
+      if (seen.includes(id)) return;
+      seen.push(id);
+      if (seen.length > 50) seen.shift();
+    }
+    handler(payload);
+  };
+}
+
+/** De quem hospeda e do serviço dos addons: só um dos dois manda, conforme quem guarda os dados. O recado da sala, só do primeiro. */
+function on(event: EveRealtimeEventName, handler: (payload: unknown) => void): () => void {
+  if (event === RealtimeEvent.AddonMessage) return eveHost().realtime.on(event, handler);
+  const hear = event === RealtimeEvent.EveAlert ? once(handler) : handler;
+  const stops = [eveHost().realtime.on(event, hear), onServiceEvent(event, hear)];
+  return () => stops.forEach((stop) => stop());
+}
+
 export const realtime = {
-  on: (event: EveRealtimeEventName, handler: (payload: unknown) => void) => eveHost().realtime.on(event, handler),
+  on,
   addonSend: (channelId: string, applicationId: string, payload: string) => eveHost().realtime.addonSend(channelId, applicationId, payload),
 };
